@@ -1,0 +1,89 @@
+cmake_minimum_required(VERSION 3.13) 
+project(glass_candle CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+set(SOURCE_FILES
+    main.cpp
+    src/app.cpp
+    imgui/imgui.cpp
+    imgui/imgui_draw.cpp
+    imgui/imgui_tables.cpp
+    imgui/imgui_widgets.cpp
+    imgui/imgui_demo.cpp
+    imgui/backends/imgui_impl_opengl3.cpp
+    imgui/backends/imgui_impl_glfw.cpp
+)
+
+set(SKIA_DIR "/home/sreeraj/ubuntu/Documents/skia")
+
+
+# ===================================================================
+# =                        WASM BUILD (EMSCRIPTEN)                  =
+# ===================================================================
+if(CMAKE_SYSTEM_NAME STREQUAL "Emscripten")
+    message(STATUS "Configuring for WebAssembly (Emscripten)")
+
+    set(CMAKE_EXECUTABLE_SUFFIX ".html")
+
+    add_executable(glass_candle ${SOURCE_FILES})
+
+    target_include_directories(glass_candle PUBLIC
+        imgui
+        ${SKIA_DIR} 
+        include
+    )
+
+    # --- Set Emscripten-specific Linker Flags ---
+    set(EM_FLAGS "-s USE_GLFW=3 -s FULL_ES3=1 -s ALLOW_MEMORY_GROWTH=1")
+    set(EM_FLAGS "${EM_FLAGS} -s ERROR_ON_UNDEFINED_SYMBOLS=0")
+    set(EM_FLAGS "${EM_FLAGS} -s USE_ZLIB=1 -s USE_FREETYPE=1 -s USE_LIBPNG=1")
+    set(EM_FLAGS "${EM_FLAGS} --shell-file ${CMAKE_SOURCE_DIR}/shell.html")
+
+    target_link_libraries(glass_candle
+        ${SKIA_DIR}/out/Wasm/libskia.a 
+        ${EM_FLAGS}
+    )
+
+    set_target_properties(glass_candle PROPERTIES LINK_FLAGS "${EM_FLAGS}")
+
+
+# ===================================================================
+# =                         NATIVE BUILD (LINUX)                    =
+# ===================================================================
+else()
+    message(STATUS "Configuring for Native Build")
+
+    add_executable(glass_candle ${SOURCE_FILES})
+
+    target_include_directories(glass_candle PUBLIC
+        imgui
+        ${SKIA_DIR} 
+        include
+    )
+
+    # --- Link against native libraries ---
+    target_link_libraries(glass_candle
+        GLEW
+        GL
+        dl
+        pthread
+        Xi
+        Xcursor
+        Xrandr
+        Xinerama
+        png
+        freetype
+        z
+        webpdemux
+        webp
+        X11
+        jpeg
+        glfw
+        ${SKIA_DIR}/out/Static/libskia.a 
+    )
+
+    set_target_properties(glass_candle PROPERTIES CXX_FLAGS "-g")
+
+endif()
