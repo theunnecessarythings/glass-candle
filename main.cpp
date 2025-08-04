@@ -17,6 +17,7 @@ int main(void) {
   while (!glfwWindowShouldClose(app.state.window)) {
     app.run();
   }
+  glfwTerminate();
 #endif
 
   return 0;

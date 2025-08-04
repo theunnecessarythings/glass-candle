@@ -61,6 +61,11 @@ private:
   void skia_init();
   void glfw_init();
   void imgui_init();
+
+  void skia_draw();
+  void imgui_draw();
+
+  static void setup_style();
 };
 
 #endif // APP_H

@@ -40,6 +40,8 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Emscripten")
     set(EM_FLAGS "${EM_FLAGS} -s ERROR_ON_UNDEFINED_SYMBOLS=0")
     set(EM_FLAGS "${EM_FLAGS} -s USE_ZLIB=1 -s USE_FREETYPE=1 -s USE_LIBPNG=1")
     set(EM_FLAGS "${EM_FLAGS} --shell-file ${CMAKE_SOURCE_DIR}/shell.html")
+    # set font path for Emscripten
+    set(EM_FLAGS "${EM_FLAGS} --embed-file ../fonts@/fonts")
 
     target_link_libraries(glass_candle
         ${SKIA_DIR}/out/Wasm/libskia.a 
