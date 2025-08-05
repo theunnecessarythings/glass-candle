@@ -80,6 +80,7 @@ private:
  */
 class Node : public std::enable_shared_from_this<Node> {
 public:
+  Node(const std::string& name = "Node") : name(name) {}
   virtual ~Node() = default;
 
   void addChild(std::shared_ptr<Node> child);
@@ -113,6 +114,9 @@ public:
   void scale(float sx, float sy, float px = 0.0f, float py = 0.0f);
 
   const SkRect &getWorldBounds() const { return world_bounds; }
+  const std::vector<std::shared_ptr<Node>>& getChildren() const { return children; }
+  const SkMatrix& getWorldMatrix() const { return world_matrix; }
+  const std::string& getName() const { return name; }
 
 protected:
   void markDirty();
@@ -128,6 +132,7 @@ protected:
 
   Node *parent = nullptr;
   std::vector<std::shared_ptr<Node>> children;
+  std::string name;
 };
 
 /**
@@ -139,6 +144,8 @@ public:
   Scene(const SkRect &world_bounds)
       : quadtree(std::make_unique<Quadtree>(0, world_bounds)) {
     class RootNode : public Node {
+    public:
+      RootNode() : Node("Root") {}
     protected:
       void draw(SkCanvas *canvas) override {}
       bool isDrawable() const override { return false; }

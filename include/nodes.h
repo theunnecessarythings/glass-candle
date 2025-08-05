@@ -12,7 +12,7 @@
 // --- Base class for drawable nodes ---
 class DrawableNode : public Node {
 public:
-  DrawableNode(const SkPaint &paint) : paint(paint) {}
+  DrawableNode(const std::string& name, const SkPaint &paint) : Node(name), paint(paint) {}
 
   SkPaint &getPaint() { return paint; }
   void setPaint(const SkPaint &new_paint) { paint = new_paint; }
@@ -36,8 +36,8 @@ protected:
 // --- Node Implementations ---
 class RectangleNode : public DrawableNode {
 public:
-  RectangleNode(const SkRect &rect, const SkPaint &paint)
-      : DrawableNode(paint), rect(rect) {
+  RectangleNode(const std::string& name, const SkRect &rect, const SkPaint &paint)
+      : DrawableNode(name, paint), rect(rect) {
     local_bounds = rect;
   }
 
@@ -50,8 +50,8 @@ private:
 
 class CircleNode : public DrawableNode {
 public:
-  CircleNode(const SkPoint &center, SkScalar radius, const SkPaint &paint)
-      : DrawableNode(paint), center(center), radius(radius) {
+  CircleNode(const std::string& name, const SkPoint &center, SkScalar radius, const SkPaint &paint)
+      : DrawableNode(name, paint), center(center), radius(radius) {
     local_bounds = SkRect::MakeLTRB(center.x() - radius, center.y() - radius,
                                     center.x() + radius, center.y() + radius);
   }
@@ -68,8 +68,8 @@ private:
 
 class LineNode : public DrawableNode {
 public:
-  LineNode(const SkPoint &p1, const SkPoint &p2, const SkPaint &paint)
-      : DrawableNode(paint), p1(p1), p2(p2) {
+  LineNode(const std::string& name, const SkPoint &p1, const SkPoint &p2, const SkPaint &paint)
+      : DrawableNode(name, paint), p1(p1), p2(p2) {
     local_bounds.set(p1, p2);
     local_bounds.sort();
   }
@@ -83,9 +83,9 @@ private:
 
 class RoundedRectNode : public DrawableNode {
 public:
-  RoundedRectNode(const SkRect &rect, SkScalar rx, SkScalar ry,
+  RoundedRectNode(const std::string& name, const SkRect &rect, SkScalar rx, SkScalar ry,
                   const SkPaint &paint)
-      : DrawableNode(paint), rect(rect), rx(rx), ry(ry) {
+      : DrawableNode(name, paint), rect(rect), rx(rx), ry(ry) {
     local_bounds = rect;
   }
 
@@ -101,8 +101,8 @@ private:
 
 class TextNode : public DrawableNode {
 public:
-  TextNode(const std::string &text, const SkFont &font, const SkPaint &paint)
-      : DrawableNode(paint), text(text), font(font) {
+  TextNode(const std::string &name, const std::string &text, const SkFont &font, const SkPaint &paint)
+      : DrawableNode(name, paint), text(text), font(font) {
     font.measureText(text.c_str(), text.length(), SkTextEncoding::kUTF8,
                      &local_bounds);
   }
@@ -119,10 +119,10 @@ private:
 
 class FrameNode : public DrawableNode {
 public:
-  FrameNode(const SkRect &rect, SkScalar rx, SkScalar ry, SkColor fill_color,
+  FrameNode(const std::string& name, const SkRect &rect, SkScalar rx, SkScalar ry, SkColor fill_color,
             float stroke_width, const SkColor stroke_colors[],
             int num_stroke_colors)
-      : DrawableNode(SkPaint()), rect(rect), rx(rx), ry(ry) {
+      : DrawableNode(name, SkPaint()), rect(rect), rx(rx), ry(ry) {
     local_bounds = rect;
 
     fill_paint.setAntiAlias(true);
@@ -159,8 +159,8 @@ private:
 
 class GridNode : public Node {
 public:
-  GridNode(const SkRect &bounds, float spacing, const SkPaint &paint)
-      : bounds(bounds), spacing(spacing), paint(paint) {}
+  GridNode(const std::string& name, const SkRect &bounds, float spacing, const SkPaint &paint)
+      : Node(name), bounds(bounds), spacing(spacing), paint(paint) {}
 
 protected:
   void draw(SkCanvas *canvas) override {

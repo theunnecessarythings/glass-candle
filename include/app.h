@@ -69,6 +69,7 @@ private:
   void imgui_draw();
 
   void timeline_window();
+  void scenegraph_window();
 
   void create_timeline();
 

@@ -137,7 +137,9 @@ void App::glfw_init() {
 
 void App::create_timeline() {
   auto scene = std::make_unique<TestScene2>(SkRect::MakeLTRB(0, 0, 800, 600));
+  auto scene2 = std::make_unique<TestScene>(SkRect::MakeLTRB(0, 0, 800, 600));
   timeline.add_scene(std::move(scene));
+  // timeline.add_scene(std::move(scene2));
 }
 
 void App::init() {
@@ -296,6 +298,50 @@ void App::timeline_window() {
   ImGui::End();
 }
 
+void draw_node_recursive(std::shared_ptr<Node> node, int node_id = 0) {
+  ImGui::PushID(node_id);
+  ImGuiTreeNodeFlags node_flags = ImGuiTreeNodeFlags_OpenOnArrow |
+                                  ImGuiTreeNodeFlags_OpenOnDoubleClick |
+                                  ImGuiTreeNodeFlags_SpanAvailWidth;
+  if (node->getChildren().empty()) {
+    node_flags |= ImGuiTreeNodeFlags_Leaf;
+  }
+
+  bool node_open = ImGui::TreeNodeEx((void *)(intptr_t)node_id, node_flags,
+                                     "%s", node->getName().c_str());
+  ImGui::PopID();
+
+  if (node_open) {
+    // Display node properties here (e.g., position, scale, rotation)
+    float pos[2] = {node->getWorldMatrix().getTranslateX(),
+                    node->getWorldMatrix().getTranslateY()};
+    if (ImGui::InputFloat2("Position", pos)) {
+      node->setPosition(pos[0], pos[1]);
+    }
+
+    int child_id = 0;
+    for (const auto &child : node->getChildren()) {
+      draw_node_recursive(child, child_id++);
+    }
+    ImGui::TreePop();
+  }
+}
+
+void App::scenegraph_window() {
+  ImGui::Begin("Scene Graph");
+  if (timeline.get_scene_count() > 0) {
+    std::shared_ptr<Node> root_node = timeline.get_current_scene().getRoot();
+    if (root_node) {
+      draw_node_recursive(root_node);
+    } else {
+      ImGui::Text("No root node found for the current scene.");
+    }
+  } else {
+    ImGui::Text("No scenes in the timeline.");
+  }
+  ImGui::End();
+}
+
 void App::imgui_draw() {
   ImGui_ImplOpenGL3_NewFrame();
   ImGui_ImplGlfw_NewFrame();
@@ -304,6 +350,7 @@ void App::imgui_draw() {
   set_docking();
 
   timeline_window();
+  scenegraph_window();
 
   ImGui::Render();
   ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
