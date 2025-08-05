@@ -222,7 +222,6 @@ int Quadtree::getIndex(const SkRect &rect) {
 void Scene::render(SkCanvas *canvas) {
   if (!canvas)
     return;
-  canvas->clear(SK_ColorWHITE);
 
   // 1. Update pass: traverse scenegraph, update matrices and bounds, and
   // collect all nodes.

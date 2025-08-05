@@ -1,12 +1,15 @@
 #pragma once
 #include "include/core/SkCanvas.h"
 #include "include/core/SkColor.h"
+#include "include/core/SkFontMgr.h"
 #include "include/core/SkMatrix.h"
 #include "include/core/SkPaint.h"
 #include "include/core/SkPath.h"
 #include "include/core/SkPoint.h"
 #include "include/core/SkRect.h"
 #include "include/core/SkSurface.h"
+#include "include/core/SkTypeface.h"
+#include "include/ports/SkFontMgr_directory.h"
 
 #include <iomanip>
 #include <list>
@@ -17,6 +20,11 @@
 
 class Node;
 
+#ifdef __EMSCRIPTEN__
+static const char *FONT_DIR = "fonts";
+#else
+static const char *FONT_DIR = "../fonts";
+#endif
 /**
  * @class Quadtree
  * @brief A 2D spatial partitioning data structure to accelerate spatial
@@ -154,11 +162,15 @@ public:
 
   float getSceneDuration() const { return scene_duration; }
   void setSceneDuration(float duration) { scene_duration = duration; }
+  sk_sp<SkFontMgr> getFontManager() const { return fontMgr; }
 
 private:
   std::shared_ptr<Node> root;
   std::unique_ptr<Quadtree> quadtree;
   float scene_duration = 3.0f;
+
+  inline static sk_sp<SkFontMgr> fontMgr =
+      SkFontMgr_New_Custom_Directory(FONT_DIR);
 };
 
 class Timeline {

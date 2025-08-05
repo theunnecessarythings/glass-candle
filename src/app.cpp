@@ -136,7 +136,7 @@ void App::glfw_init() {
 }
 
 void App::create_timeline() {
-  auto scene = std::make_unique<TestScene>(SkRect::MakeLTRB(0, 0, 800, 600));
+  auto scene = std::make_unique<TestScene2>(SkRect::MakeLTRB(0, 0, 800, 600));
   timeline.add_scene(std::move(scene));
 }
 

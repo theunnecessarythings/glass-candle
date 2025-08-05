@@ -6,6 +6,7 @@
 #include "include/core/SkPaint.h"
 #include "include/effects/SkBlurMaskFilter.h"
 #include "include/effects/SkGradientShader.h"
+#include "include/effects/SkImageFilters.h"
 #include "scene.h"
 
 // --- Base class for drawable nodes ---
@@ -69,7 +70,8 @@ class LineNode : public DrawableNode {
 public:
   LineNode(const SkPoint &p1, const SkPoint &p2, const SkPaint &paint)
       : DrawableNode(paint), p1(p1), p2(p2) {
-    local_bounds.set(p1, p2); local_bounds.sort();
+    local_bounds.set(p1, p2);
+    local_bounds.sort();
   }
 
 protected:
@@ -77,6 +79,24 @@ protected:
 
 private:
   SkPoint p1, p2;
+};
+
+class RoundedRectNode : public DrawableNode {
+public:
+  RoundedRectNode(const SkRect &rect, SkScalar rx, SkScalar ry,
+                  const SkPaint &paint)
+      : DrawableNode(paint), rect(rect), rx(rx), ry(ry) {
+    local_bounds = rect;
+  }
+
+protected:
+  void draw(SkCanvas *canvas) override {
+    canvas->drawRoundRect(rect, rx, ry, paint);
+  }
+
+private:
+  SkRect rect;
+  SkScalar rx, ry;
 };
 
 class TextNode : public DrawableNode {
@@ -95,6 +115,46 @@ protected:
 private:
   std::string text;
   SkFont font;
+};
+
+class FrameNode : public DrawableNode {
+public:
+  FrameNode(const SkRect &rect, SkScalar rx, SkScalar ry, SkColor fill_color,
+            float stroke_width, const SkColor stroke_colors[],
+            int num_stroke_colors)
+      : DrawableNode(SkPaint()), rect(rect), rx(rx), ry(ry) {
+    local_bounds = rect;
+
+    fill_paint.setAntiAlias(true);
+    fill_paint.setColor(fill_color);
+    fill_paint.setStyle(SkPaint::kFill_Style);
+
+    stroke_paint.setAntiAlias(true);
+    stroke_paint.setStyle(SkPaint::kStroke_Style);
+    stroke_paint.setStrokeWidth(stroke_width);
+
+    SkPoint gradient_points[] = {{rect.fLeft, rect.fTop},
+                                 {rect.fRight, rect.fBottom}};
+    stroke_paint.setShader(
+        SkGradientShader::MakeLinear(gradient_points, stroke_colors, nullptr,
+                                     num_stroke_colors, SkTileMode::kClamp));
+
+    // glow effect
+    stroke_paint.setMaskFilter(
+        SkMaskFilter::MakeBlur(kSolid_SkBlurStyle, 5.0f));
+  }
+
+protected:
+  void draw(SkCanvas *canvas) override {
+    canvas->drawRoundRect(rect, rx, ry, fill_paint);
+    canvas->drawRoundRect(rect, rx, ry, stroke_paint);
+  }
+
+private:
+  SkRect rect;
+  SkScalar rx, ry;
+  SkPaint fill_paint;
+  SkPaint stroke_paint;
 };
 
 class GridNode : public Node {
