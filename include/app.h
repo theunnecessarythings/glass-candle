@@ -27,6 +27,8 @@
 
 #include <iostream>
 
+#include "scene.h"
+
 struct App {
   struct State {
     sk_sp<GrDirectContext> gr_ctx;
@@ -36,6 +38,7 @@ struct App {
 
   State state;
   bool show_demo_window = true;
+  Timeline timeline;
 
   App() {};
 
@@ -64,6 +67,10 @@ private:
 
   void skia_draw();
   void imgui_draw();
+
+  void timeline_window();
+
+  void create_timeline();
 
   static void setup_style();
 };

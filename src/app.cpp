@@ -1,5 +1,8 @@
 #include "app.h"
 #include "imgui.h"
+#include "nodes.h"
+
+#include "test_scene.h"
 
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
@@ -132,12 +135,19 @@ void App::glfw_init() {
 #endif
 }
 
+void App::create_timeline() {
+  auto scene = std::make_unique<TestScene>(SkRect::MakeLTRB(0, 0, 800, 600));
+  timeline.add_scene(std::move(scene));
+}
+
 void App::init() {
   glfw_init();
   skia_init();
   imgui_init();
 
   create_skia_surface();
+
+  create_timeline();
 
 #ifdef __EMSCRIPTEN__
   // call once at start-up
@@ -173,6 +183,13 @@ void App::run() {
     glfwSwapBuffers(state.window);
     return;
   }
+
+  static double last_time = 0.0;
+  double current_time = glfwGetTime();
+  float delta_time = static_cast<float>(current_time - last_time);
+  last_time = current_time;
+
+  timeline.update(delta_time);
   skia_draw();
   imgui_draw();
 
@@ -183,20 +200,7 @@ void App::skia_draw() {
   SkCanvas *canvas = state.sk_surface->getCanvas();
   canvas->clear(SkColorSetARGB(255, 22, 22, 22));
 
-  SkRRect rrect =
-      SkRRect::MakeRectXY(SkRect::MakeLTRB(10, 20, 150, 220), 20, 20);
-  SkPaint paint;
-  paint.setColor(SK_ColorBLUE);
-  paint.setAntiAlias(true);
-  canvas->drawRRect(rrect, paint);
-
-  float xscale, yscale;
-  glfwGetWindowContentScale(state.window, &xscale, &yscale);
-
-  double x, y;
-  glfwGetCursorPos(state.window, &x, &y);
-  paint.setColor(SK_ColorGREEN);
-  canvas->drawCircle((float)x * xscale, (float)y * yscale, 25 * xscale, paint);
+  timeline.render(canvas);
 
   state.gr_ctx->flush();
   state.gr_ctx->submit(GrSyncCpu::kYes);
@@ -232,6 +236,66 @@ void set_docking() {
   ImGui::End();
 }
 
+void App::timeline_window() {
+  float timeline_height = 30.0f; // Height of the timeline track
+  ImGui::SetNextWindowContentSize(ImVec2(0.0f, timeline_height));
+  ImGui::Begin("Timeline");
+  ImGui::SameLine();
+  ImGui::Text("Total Time: %.2f", timeline.get_total_time());
+  ImGui::SameLine();
+  ImGui::Text("Current Scene Time: %.2f", timeline.get_current_scene_time());
+
+  ImVec2 canvas_pos = ImGui::GetCursorScreenPos();
+  ImVec2 canvas_size = ImGui::GetContentRegionAvail();
+  if (canvas_size.x < 50.0f)
+    canvas_size.x = 50.0f;
+  if (canvas_size.y < timeline_height)
+    canvas_size.y = timeline_height;
+
+  ImGuiIO &io = ImGui::GetIO();
+  ImDrawList *draw_list = ImGui::GetWindowDrawList();
+
+  // Draw background
+  draw_list->AddRectFilled(
+      canvas_pos,
+      ImVec2(canvas_pos.x + canvas_size.x, canvas_pos.y + timeline_height),
+      IM_COL32(50, 50, 50, 255));
+
+  float current_x = canvas_pos.x;
+  float scale_factor = 50.0f; // Pixels per second
+
+  for (size_t i = 0; i < timeline.get_scene_count(); ++i) {
+    const auto &scene = timeline.get_scene(i);
+    float scene_width = scene.getSceneDuration() * scale_factor;
+    ImVec2 scene_start = ImVec2(current_x, canvas_pos.y);
+    ImVec2 scene_end =
+        ImVec2(current_x + scene_width, canvas_pos.y + timeline_height);
+
+    // Draw scene block
+    ImU32 scene_color = (i == timeline.get_current_scene_index())
+                            ? IM_COL32(100, 100, 200, 255)
+                            : IM_COL32(80, 80, 150, 255);
+    draw_list->AddRectFilled(scene_start, scene_end, scene_color);
+    draw_list->AddRect(scene_start, scene_end,
+                       IM_COL32(200, 200, 200, 255)); // Border
+
+    // Draw scene name
+    draw_list->AddText(ImVec2(current_x + 5, canvas_pos.y + 5),
+                       IM_COL32(255, 255, 255, 255), "Scene 1");
+
+    current_x += scene_width;
+  }
+
+  // Draw current time indicator
+  float time_indicator_x =
+      canvas_pos.x + timeline.get_total_time() * scale_factor;
+  draw_list->AddLine(ImVec2(time_indicator_x, canvas_pos.y),
+                     ImVec2(time_indicator_x, canvas_pos.y + timeline_height),
+                     IM_COL32(255, 255, 0, 255), 2.0f);
+
+  ImGui::End();
+}
+
 void App::imgui_draw() {
   ImGui_ImplOpenGL3_NewFrame();
   ImGui_ImplGlfw_NewFrame();
@@ -239,19 +303,7 @@ void App::imgui_draw() {
 
   set_docking();
 
-  if (show_demo_window)
-    ImGui::ShowDemoWindow(&show_demo_window);
-
-  // Test window
-  {
-    ImGui::Begin("Hello, world!"); // Create a window called "Hello, world!"
-    ImGui::Text("This is some useful text."); // Display some text (you can
-                                              // use a format strings too)
-    ImGui::Checkbox("Demo Window",
-                    &show_demo_window); // Edit bools storing our window
-                                        // open/close state
-    ImGui::End();
-  }
+  timeline_window();
 
   ImGui::Render();
   ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());

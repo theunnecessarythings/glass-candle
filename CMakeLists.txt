@@ -7,6 +7,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(SOURCE_FILES
     main.cpp
     src/app.cpp
+    src/scene.cpp
     imgui/imgui.cpp
     imgui/imgui_draw.cpp
     imgui/imgui_tables.cpp
@@ -33,6 +34,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Emscripten")
         imgui
         ${SKIA_DIR} 
         include
+        scenes
     )
 
     # --- Set Emscripten-specific Linker Flags ---
@@ -44,6 +46,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Emscripten")
     set(EM_FLAGS "${EM_FLAGS} --embed-file ../fonts@/fonts")
 
     target_link_libraries(glass_candle
+        ${SKIA_DIR}/out/Wasm/libsksg.a 
         ${SKIA_DIR}/out/Wasm/libskia.a 
         ${EM_FLAGS}
     )
@@ -63,6 +66,7 @@ else()
         imgui
         ${SKIA_DIR} 
         include
+        scenes
     )
 
     # --- Link against native libraries ---
@@ -84,6 +88,7 @@ else()
         jpeg
         glfw
         ${SKIA_DIR}/out/Static/libskia.a 
+        ${SKIA_DIR}/out/Static/libsksg.a 
     )
 
     set_target_properties(glass_candle PROPERTIES CXX_FLAGS "-g")

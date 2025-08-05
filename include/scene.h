@@ -1,0 +1,184 @@
+#pragma once
+#include "include/core/SkCanvas.h"
+#include "include/core/SkColor.h"
+#include "include/core/SkMatrix.h"
+#include "include/core/SkPaint.h"
+#include "include/core/SkPath.h"
+#include "include/core/SkPoint.h"
+#include "include/core/SkRect.h"
+#include "include/core/SkSurface.h"
+
+#include <iomanip>
+#include <list>
+#include <memory>
+#include <sstream>
+#include <string>
+#include <vector>
+
+class Node;
+
+/**
+ * @class Quadtree
+ * @brief A 2D spatial partitioning data structure to accelerate spatial
+ * queries.
+ *
+ * This Quadtree helps to quickly find which objects are inside a given area
+ * (e.g., the screen) without having to check every single object in the scene.
+ */
+class Quadtree {
+public:
+  Quadtree(int level, const SkRect &bounds) : level(level), bounds(bounds) {}
+
+  /**
+   * @brief Clears the quadtree, removing all objects and children.
+   */
+  void clear();
+
+  /**
+   * @brief Inserts a node into the quadtree.
+   * If the node doesn't fit in a child quadrant, it stays in this node.
+   * @param node The node to insert.
+   */
+  void insert(std::shared_ptr<Node> node);
+
+  /**
+   * @brief Retrieves all objects that could potentially collide with a given
+   * rectangle.
+   * @param returnObjects A list to populate with candidate objects.
+   * @param rect The rectangle to check for collisions.
+   */
+  void retrieve(std::list<std::shared_ptr<Node>> &returnObjects,
+                const SkRect &rect);
+
+private:
+  void split();
+
+  int getIndex(const SkRect &rect);
+
+  static const int MAX_OBJECTS = 10;
+  static const int MAX_LEVELS = 5;
+
+  int level;
+  std::list<std::shared_ptr<Node>> objects;
+  SkRect bounds;
+  std::unique_ptr<Quadtree> nodes[4];
+};
+
+/**
+ * @class Node
+ * @brief The base class for all nodes in the scenegraph.
+ *
+ * Now includes bounding box calculations for culling.
+ */
+class Node : public std::enable_shared_from_this<Node> {
+public:
+  virtual ~Node() = default;
+
+  void addChild(std::shared_ptr<Node> child);
+
+  /**
+   * @brief The update pass. Recursively updates transformations and bounding
+   * boxes.
+   * @param allNodes A list to populate with every node in the scene for the
+   * quadtree.
+   */
+  void updateTransforms(std::list<std::shared_ptr<Node>> &allNodes);
+
+  /**
+   * @brief Updates node logic and animations.
+   * @param dt The time delta since the last frame.
+   */
+  virtual void update(float dt);
+
+  /**
+   * @brief The render pass. Draws the node. Culling is now handled by the Scene
+   * class.
+   */
+  void render(SkCanvas *canvas);
+
+  void setPosition(float x, float y);
+
+  void translate(float dx, float dy);
+
+  void rotate(float degrees, float px = 0.0f, float py = 0.0f);
+
+  void scale(float sx, float sy, float px = 0.0f, float py = 0.0f);
+
+  const SkRect &getWorldBounds() const { return world_bounds; }
+
+protected:
+  void markDirty();
+
+  virtual void draw(SkCanvas *canvas) = 0;
+  virtual bool isDrawable() const { return true; }
+
+  SkMatrix local_matrix;
+  SkMatrix world_matrix;
+  SkRect local_bounds; // The untransformed bounding box of the node's shape
+  SkRect world_bounds; // The final bounding box in world coordinates
+  bool is_dirty = true;
+
+  Node *parent = nullptr;
+  std::vector<std::shared_ptr<Node>> children;
+};
+
+/**
+ * @class Scene
+ * @brief Manages the scenegraph, quadtree, and rendering pipeline.
+ */
+class Scene {
+public:
+  Scene(const SkRect &world_bounds)
+      : quadtree(std::make_unique<Quadtree>(0, world_bounds)) {
+    class RootNode : public Node {
+    protected:
+      void draw(SkCanvas *canvas) override {}
+      bool isDrawable() const override { return false; }
+    };
+    root = std::make_shared<RootNode>();
+  }
+
+  std::shared_ptr<Node> getRoot() const { return root; }
+
+  /**
+   * @brief Renders the scene using the full update -> partition -> cull ->
+   * render pipeline.
+   */
+  void render(SkCanvas *surface);
+
+  /**
+   * @brief Updates the scene's state, including animations and logic.
+   * @param dt The time delta since the last frame.
+   */
+  virtual void update(float dt);
+
+  float getSceneDuration() const { return scene_duration; }
+  void setSceneDuration(float duration) { scene_duration = duration; }
+
+private:
+  std::shared_ptr<Node> root;
+  std::unique_ptr<Quadtree> quadtree;
+  float scene_duration = 3.0f;
+};
+
+class Timeline {
+  std::vector<std::unique_ptr<Scene>> scenes;
+  int current_scene = 0;
+  float current_time = 0.0f;
+  float total_time = 0.0f;
+
+public:
+  Timeline() {};
+  void add_scene(std::unique_ptr<Scene> scene);
+  void next_scene();
+  void previous_scene();
+  Scene &get_current_scene();
+  void update(float delta_time);
+  float get_total_time() const;
+  float get_current_scene_time() const;
+  size_t get_scene_count() const;
+  const Scene &get_scene(size_t index) const;
+  int get_current_scene_index() const;
+
+  void render(SkCanvas *canvas);
+};
