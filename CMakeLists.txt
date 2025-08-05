@@ -29,7 +29,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Emscripten")
     set(CMAKE_EXECUTABLE_SUFFIX ".html")
 
     add_executable(glass_candle ${SOURCE_FILES})
-
+   
     target_include_directories(glass_candle PUBLIC
         imgui
         ${SKIA_DIR} 
@@ -39,7 +39,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Emscripten")
 
     # --- Set Emscripten-specific Linker Flags ---
     set(EM_FLAGS "-s USE_GLFW=3 -s FULL_ES3=1 -s ALLOW_MEMORY_GROWTH=1")
-    set(EM_FLAGS "${EM_FLAGS} -s ERROR_ON_UNDEFINED_SYMBOLS=0")
+    # set(EM_FLAGS "${EM_FLAGS} -s ERROR_ON_UNDEFINED_SYMBOLS=0")
     set(EM_FLAGS "${EM_FLAGS} -s USE_ZLIB=1 -s USE_FREETYPE=1 -s USE_LIBPNG=1")
     set(EM_FLAGS "${EM_FLAGS} --shell-file ${CMAKE_SOURCE_DIR}/shell.html")
     # set font path for Emscripten
@@ -62,11 +62,16 @@ else()
 
     add_executable(glass_candle ${SOURCE_FILES})
 
+    # --- Find and link Fontconfig ---
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(FONTCONFIG REQUIRED fontconfig)
+
     target_include_directories(glass_candle PUBLIC
         imgui
         ${SKIA_DIR} 
         include
         scenes
+        ${FONTCONFIG_INCLUDE_DIRS}
     )
 
     # --- Link against native libraries ---
@@ -89,6 +94,7 @@ else()
         glfw
         ${SKIA_DIR}/out/Static/libskia.a 
         ${SKIA_DIR}/out/Static/libsksg.a 
+        ${FONTCONFIG_LIBRARIES}
     )
 
     set_target_properties(glass_candle PROPERTIES CXX_FLAGS "-g")

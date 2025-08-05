@@ -144,7 +144,7 @@ public:
    * @brief Renders the scene using the full update -> partition -> cull ->
    * render pipeline.
    */
-  void render(SkCanvas *surface);
+  virtual void render(SkCanvas *surface);
 
   /**
    * @brief Updates the scene's state, including animations and logic.
