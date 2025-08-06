@@ -39,6 +39,7 @@ struct App {
   State state;
   bool show_demo_window = true;
   Timeline timeline;
+  std::shared_ptr<Node> selected_node;
 
   App() {};
 
@@ -70,6 +71,8 @@ private:
 
   void timeline_window();
   void scenegraph_window();
+  void properties_window();
+  void draw_node_recursive(std::shared_ptr<Node> node, int node_id);
 
   void create_timeline();
 

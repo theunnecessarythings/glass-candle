@@ -368,24 +368,35 @@ void PropertyEditor::drawPaintPropertiesUI(SkPaint &paint) {
   ImGui::Unindent();
 }
 
-void draw_node_recursive(std::shared_ptr<Node> node, int node_id = 0) {
+void App::draw_node_recursive(std::shared_ptr<Node> node, int node_id) {
   ImGui::PushID(node_id);
   ImGuiTreeNodeFlags node_flags = ImGuiTreeNodeFlags_OpenOnArrow |
                                   ImGuiTreeNodeFlags_OpenOnDoubleClick |
                                   ImGuiTreeNodeFlags_SpanAvailWidth;
 
+  if (node->getChildren().empty()) {
+    node_flags |= ImGuiTreeNodeFlags_Leaf;
+  }
+  bool is_selected = (selected_node == node);
+  if (is_selected) {
+    node_flags |= ImGuiTreeNodeFlags_Selected;
+  }
+
   bool node_open = ImGui::TreeNodeEx((void *)(intptr_t)node_id, node_flags,
                                      "%s", node->getName().c_str());
   ImGui::PopID();
 
-  if (node_open) {
-    // Display node properties here (e.g., position, scale, rotation)
-    node->drawPropertiesUI();
+  if (ImGui::IsItemClicked()) {
+    selected_node = node;
+  }
 
+  if (node_open) {
+    ImGui::Indent(8);
     int child_id = 0;
     for (const auto &child : node->getChildren()) {
       draw_node_recursive(child, child_id++);
     }
+    ImGui::Unindent(8);
     ImGui::TreePop();
   }
 }
@@ -395,12 +406,23 @@ void App::scenegraph_window() {
   if (timeline.get_scene_count() > 0) {
     std::shared_ptr<Node> root_node = timeline.get_current_scene().getRoot();
     if (root_node) {
-      draw_node_recursive(root_node);
+      draw_node_recursive(root_node, 0);
     } else {
       ImGui::Text("No root node found for the current scene.");
     }
   } else {
     ImGui::Text("No scenes in the timeline.");
+  }
+  ImGui::End();
+}
+
+void App::properties_window() {
+  ImGui::Begin("Properties");
+  if (selected_node) {
+    ImGui::Text("Selected Node: %s", selected_node->getName().c_str());
+    selected_node->drawPropertiesUI();
+  } else {
+    ImGui::Text("No node selected.");
   }
   ImGui::End();
 }
@@ -414,6 +436,7 @@ void App::imgui_draw() {
 
   timeline_window();
   scenegraph_window();
+  properties_window();
 
   ImGui::Render();
   ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
