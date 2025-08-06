@@ -1,0 +1,99 @@
+#pragma once
+
+#include <functional>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "imgui.h"
+#include "include/core/SkColor.h"
+#include "include/core/SkPaint.h"
+#include "include/core/SkPoint.h"
+
+// Forward declaration
+class Node;
+
+namespace PropertyEditor {
+bool EditFloat(const char *label, float *v, float v_speed = 1.0f,
+               float v_min = 0.0f, float v_max = 0.0f,
+               const char *format = "%.3f", ImGuiSliderFlags flags = 0);
+bool EditFloat2(const char *label, float v[2], float v_speed = 1.0f,
+                float v_min = 0.0f, float v_max = 0.0f,
+                const char *format = "%.3f", ImGuiSliderFlags flags = 0);
+bool EditInt(const char *label, int *v, float v_speed = 1.0f, int v_min = 0,
+             int v_max = 0, const char *format = "%d",
+             ImGuiSliderFlags flags = 0);
+bool EditText(const char *label, char *buf, size_t buf_size,
+              ImGuiInputTextFlags flags = 0);
+bool EditColor(const char *label, SkColor *color);
+void drawPaintPropertiesUI(SkPaint &paint);
+} // namespace PropertyEditor
+
+// Base class for all properties
+class PropertyBase {
+public:
+  std::string label;
+  Node *owner;
+
+  PropertyBase(const std::string &label, Node *owner)
+      : label(label), owner(owner) {}
+  virtual ~PropertyBase() = default;
+  virtual void drawUI() = 0;
+};
+
+// Templated property class
+template <typename T> class Property : public PropertyBase {
+public:
+  T value;
+  std::function<void(const T &)> setter;
+
+  Property(const std::string &label, Node *owner, const T &initial_value,
+           std::function<void(const T &)> setter_func)
+      : PropertyBase(label, owner), value(initial_value), setter(setter_func) {}
+
+  void drawUI() override;
+};
+
+template <typename T> void Property<T>::drawUI() {
+  if constexpr (std::is_same_v<T, float>) {
+    float temp_value = value;
+    if (PropertyEditor::EditFloat(label.c_str(), &temp_value)) {
+      value = temp_value;
+      if (setter)
+        setter(value);
+    }
+  } else if constexpr (std::is_same_v<T, SkPoint>) {
+    float temp_value[2] = {value.x(), value.y()};
+    if (PropertyEditor::EditFloat2(label.c_str(), temp_value)) {
+      value.set(temp_value[0], temp_value[1]);
+      if (setter)
+        setter(value);
+    }
+  } else if constexpr (std::is_same_v<T, std::string>) {
+    // For string, we need a char buffer for ImGui
+    static const size_t BUFFER_SIZE = 256;
+    char buffer[BUFFER_SIZE];
+    strncpy(buffer, value.c_str(), BUFFER_SIZE - 1);
+    buffer[BUFFER_SIZE - 1] = '\0';
+
+    if (PropertyEditor::EditText(label.c_str(), buffer, BUFFER_SIZE)) {
+      value = buffer; // Update the std::string value
+      if (setter)
+        setter(value);
+    }
+  } else if constexpr (std::is_same_v<T, SkPaint>) {
+    PropertyEditor::drawPaintPropertiesUI(value);
+    if (setter)
+      setter(value);
+  } else if constexpr (std::is_same_v<T, SkColor>) {
+    SkColor temp_color = value;
+    if (PropertyEditor::EditColor(label.c_str(), &temp_color)) {
+      value = temp_color;
+      if (setter)
+        setter(value);
+    }
+  } else {
+    // Handle other types as needed
+    ImGui::Text("%s: Unsupported type", label.c_str());
+  }
+}

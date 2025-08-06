@@ -298,14 +298,81 @@ void App::timeline_window() {
   ImGui::End();
 }
 
+bool PropertyEditor::EditFloat(const char *label, float *v, float v_speed,
+                               float v_min, float v_max, const char *format,
+                               ImGuiSliderFlags flags) {
+  return ImGui::DragFloat(label, v, v_speed, v_min, v_max, format, flags);
+}
+
+bool PropertyEditor::EditFloat2(const char *label, float v[2], float v_speed,
+                                float v_min, float v_max, const char *format,
+                                ImGuiSliderFlags flags) {
+  return ImGui::DragFloat2(label, v, v_speed, v_min, v_max, format, flags);
+}
+
+bool PropertyEditor::EditInt(const char *label, int *v, float v_speed,
+                             int v_min, int v_max, const char *format,
+                             ImGuiSliderFlags flags) {
+  return ImGui::DragInt(label, v, v_speed, v_min, v_max, format, flags);
+}
+
+bool PropertyEditor::EditText(const char *label, char *buf, size_t buf_size,
+                              ImGuiInputTextFlags flags) {
+  return ImGui::InputText(label, buf, buf_size, flags);
+}
+
+bool PropertyEditor::EditColor(const char *label, SkColor *color) {
+  float c[4] = {SkColorGetR(*color) / 255.f, SkColorGetG(*color) / 255.f,
+                SkColorGetB(*color) / 255.f, SkColorGetA(*color) / 255.f};
+  bool changed = ImGui::ColorEdit4(label, c);
+  if (changed) {
+    *color = SkColorSetARGB(
+        static_cast<U8CPU>(c[3] * 255), static_cast<U8CPU>(c[0] * 255),
+        static_cast<U8CPU>(c[1] * 255), static_cast<U8CPU>(c[2] * 255));
+  }
+  return changed;
+}
+
+void PropertyEditor::drawPaintPropertiesUI(SkPaint &paint) {
+  ImGui::Text("Paint Properties");
+  ImGui::Indent();
+
+  // Color
+  SkColor color = paint.getColor();
+  if (PropertyEditor::EditColor("Color", &color)) {
+    paint.setColor(color);
+  }
+
+  // Style
+  int style = paint.getStyle();
+  if (ImGui::Combo("Style", &style, "Fill\0Stroke\0Fill and Stroke\0\0")) {
+    paint.setStyle(static_cast<SkPaint::Style>(style));
+  }
+
+  // Stroke Width (if style is stroke or fill and stroke)
+  if (paint.getStyle() == SkPaint::kStroke_Style ||
+      paint.getStyle() == SkPaint::kStrokeAndFill_Style) {
+    float stroke_width = paint.getStrokeWidth();
+    if (PropertyEditor::EditFloat("Stroke Width", &stroke_width, 0.1f, 0.0f,
+                                  100.0f)) {
+      paint.setStrokeWidth(stroke_width);
+    }
+  }
+
+  // Anti-alias
+  bool anti_alias = paint.isAntiAlias();
+  if (ImGui::Checkbox("Anti-Alias", &anti_alias)) {
+    paint.setAntiAlias(anti_alias);
+  }
+
+  ImGui::Unindent();
+}
+
 void draw_node_recursive(std::shared_ptr<Node> node, int node_id = 0) {
   ImGui::PushID(node_id);
   ImGuiTreeNodeFlags node_flags = ImGuiTreeNodeFlags_OpenOnArrow |
                                   ImGuiTreeNodeFlags_OpenOnDoubleClick |
                                   ImGuiTreeNodeFlags_SpanAvailWidth;
-  if (node->getChildren().empty()) {
-    node_flags |= ImGuiTreeNodeFlags_Leaf;
-  }
 
   bool node_open = ImGui::TreeNodeEx((void *)(intptr_t)node_id, node_flags,
                                      "%s", node->getName().c_str());
@@ -313,11 +380,7 @@ void draw_node_recursive(std::shared_ptr<Node> node, int node_id = 0) {
 
   if (node_open) {
     // Display node properties here (e.g., position, scale, rotation)
-    float pos[2] = {node->getWorldMatrix().getTranslateX(),
-                    node->getWorldMatrix().getTranslateY()};
-    if (ImGui::InputFloat2("Position", pos)) {
-      node->setPosition(pos[0], pos[1]);
-    }
+    node->drawPropertiesUI();
 
     int child_id = 0;
     for (const auto &child : node->getChildren()) {

@@ -18,6 +18,8 @@
 #include <string>
 #include <vector>
 
+#include "properties.h"
+
 class Node;
 
 #ifdef __EMSCRIPTEN__
@@ -78,9 +80,17 @@ private:
  *
  * Now includes bounding box calculations for culling.
  */
+
 class Node : public std::enable_shared_from_this<Node> {
 public:
-  Node(const std::string& name = "Node") : name(name) {}
+  Node(const std::string &name = "Node") : name(name) {
+    addProperty<SkPoint>(
+        "Position", SkPoint::Make(0, 0),
+        [this](const SkPoint &p) { setPosition(p.x(), p.y()); });
+    addProperty<float>("Rotation", 0.0f, [this](float r) { rotate(r); });
+    addProperty<SkPoint>("Scale", SkPoint::Make(1, 1),
+                         [this](const SkPoint &s) { scale(s.x(), s.y()); });
+  }
   virtual ~Node() = default;
 
   void addChild(std::shared_ptr<Node> child);
@@ -114,9 +124,26 @@ public:
   void scale(float sx, float sy, float px = 0.0f, float py = 0.0f);
 
   const SkRect &getWorldBounds() const { return world_bounds; }
-  const std::vector<std::shared_ptr<Node>>& getChildren() const { return children; }
-  const SkMatrix& getWorldMatrix() const { return world_matrix; }
-  const std::string& getName() const { return name; }
+  const std::vector<std::shared_ptr<Node>> &getChildren() const {
+    return children;
+  }
+  const SkMatrix &getWorldMatrix() const { return world_matrix; }
+  const std::string &getName() const { return name; }
+
+  // Getters for properties (accessing through the properties vector)
+  SkPoint getLocalPosition() const {
+    return getProperty<SkPoint>("Position").value;
+  }
+  float getLocalRotationDegrees() const {
+    return getProperty<float>("Rotation").value;
+  }
+  SkPoint getLocalScale() const { return getProperty<SkPoint>("Scale").value; }
+
+  virtual void drawPropertiesUI() {
+    for (const auto &prop : properties) {
+      prop->drawUI();
+    }
+  }
 
 protected:
   void markDirty();
@@ -133,6 +160,35 @@ protected:
   Node *parent = nullptr;
   std::vector<std::shared_ptr<Node>> children;
   std::string name;
+
+  std::vector<std::unique_ptr<PropertyBase>> properties;
+
+  template <typename T>
+  void addProperty(const std::string &label, const T &initial_value,
+                   std::function<void(const T &)> setter = nullptr) {
+    properties.push_back(
+        std::make_unique<Property<T>>(label, this, initial_value, setter));
+  }
+
+  // Specialization for const char* to store as std::string
+  void addProperty(const std::string &label, const char *initial_value,
+                   std::function<void(const std::string &)> setter = nullptr) {
+    properties.push_back(std::make_unique<Property<std::string>>(
+        label, this, std::string(initial_value), setter));
+  }
+
+  template <typename T>
+  Property<T> &getProperty(const std::string &label) const {
+    for (const auto &prop : properties) {
+      if (prop->label == label) {
+        return static_cast<Property<T> &>(*prop);
+      }
+    }
+    // Handle error: property not found
+    throw std::runtime_error("Property not found: " + label);
+  }
+
+  void recomputeLocalMatrix();
 };
 
 /**
@@ -146,6 +202,7 @@ public:
     class RootNode : public Node {
     public:
       RootNode() : Node("Root") {}
+
     protected:
       void draw(SkCanvas *canvas) override {}
       bool isDrawable() const override { return false; }

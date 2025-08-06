@@ -12,7 +12,12 @@
 // --- Base class for drawable nodes ---
 class DrawableNode : public Node {
 public:
-  DrawableNode(const std::string& name, const SkPaint &paint) : Node(name), paint(paint) {}
+  DrawableNode(const std::string &name, const SkPaint &paint)
+      : Node(name), paint(paint) {
+    addProperty<SkPaint>("Paint", paint, [this](const SkPaint &p) {
+      setPaint(p);
+    });
+  }
 
   SkPaint &getPaint() { return paint; }
   void setPaint(const SkPaint &new_paint) { paint = new_paint; }
@@ -36,7 +41,8 @@ protected:
 // --- Node Implementations ---
 class RectangleNode : public DrawableNode {
 public:
-  RectangleNode(const std::string& name, const SkRect &rect, const SkPaint &paint)
+  RectangleNode(const std::string &name, const SkRect &rect,
+                const SkPaint &paint)
       : DrawableNode(name, paint), rect(rect) {
     local_bounds = rect;
   }
@@ -50,25 +56,33 @@ private:
 
 class CircleNode : public DrawableNode {
 public:
-  CircleNode(const std::string& name, const SkPoint &center, SkScalar radius, const SkPaint &paint)
-      : DrawableNode(name, paint), center(center), radius(radius) {
-    local_bounds = SkRect::MakeLTRB(center.x() - radius, center.y() - radius,
-                                    center.x() + radius, center.y() + radius);
+  CircleNode(const std::string &name, const SkPoint &center,
+             SkScalar initial_radius, const SkPaint &paint)
+      : DrawableNode(name, paint), center(center) {
+    addProperty<float>("Radius", initial_radius, [this, center](float r) {
+      // Update local_bounds when radius changes
+      local_bounds = SkRect::MakeLTRB(center.x() - r, center.y() - r,
+                                      center.x() + r, center.y() + r);
+    });
+    // Initialize local_bounds with the initial radius
+    local_bounds = SkRect::MakeLTRB(
+        center.x() - initial_radius, center.y() - initial_radius,
+        center.x() + initial_radius, center.y() + initial_radius);
   }
 
 protected:
   void draw(SkCanvas *canvas) override {
-    canvas->drawCircle(center, radius, paint);
+    canvas->drawCircle(center, getProperty<float>("Radius").value, paint);
   }
 
 private:
   SkPoint center;
-  SkScalar radius;
 };
 
 class LineNode : public DrawableNode {
 public:
-  LineNode(const std::string& name, const SkPoint &p1, const SkPoint &p2, const SkPaint &paint)
+  LineNode(const std::string &name, const SkPoint &p1, const SkPoint &p2,
+           const SkPaint &paint)
       : DrawableNode(name, paint), p1(p1), p2(p2) {
     local_bounds.set(p1, p2);
     local_bounds.sort();
@@ -83,8 +97,8 @@ private:
 
 class RoundedRectNode : public DrawableNode {
 public:
-  RoundedRectNode(const std::string& name, const SkRect &rect, SkScalar rx, SkScalar ry,
-                  const SkPaint &paint)
+  RoundedRectNode(const std::string &name, const SkRect &rect, SkScalar rx,
+                  SkScalar ry, const SkPaint &paint)
       : DrawableNode(name, paint), rect(rect), rx(rx), ry(ry) {
     local_bounds = rect;
   }
@@ -101,27 +115,33 @@ private:
 
 class TextNode : public DrawableNode {
 public:
-  TextNode(const std::string &name, const std::string &text, const SkFont &font, const SkPaint &paint)
-      : DrawableNode(name, paint), text(text), font(font) {
-    font.measureText(text.c_str(), text.length(), SkTextEncoding::kUTF8,
-                     &local_bounds);
+  TextNode(const std::string &name, const std::string &initial_text,
+           const SkFont &font, const SkPaint &paint)
+      : DrawableNode(name, paint), font(font) {
+    addProperty<std::string>(
+        "Text", initial_text, [this, font](const std::string &t) {
+          font.measureText(t.c_str(), t.length(), SkTextEncoding::kUTF8,
+                           &local_bounds);
+        });
+    font.measureText(initial_text.c_str(), initial_text.length(),
+                     SkTextEncoding::kUTF8, &local_bounds);
   }
 
 protected:
   void draw(SkCanvas *canvas) override {
-    canvas->drawString(text.c_str(), 0, 0, font, paint);
+    canvas->drawString(getProperty<std::string>("Text").value.c_str(), 0, 0,
+                       font, paint);
   }
 
 private:
-  std::string text;
   SkFont font;
 };
 
 class FrameNode : public DrawableNode {
 public:
-  FrameNode(const std::string& name, const SkRect &rect, SkScalar rx, SkScalar ry, SkColor fill_color,
-            float stroke_width, const SkColor stroke_colors[],
-            int num_stroke_colors)
+  FrameNode(const std::string &name, const SkRect &rect, SkScalar rx,
+            SkScalar ry, SkColor fill_color, float stroke_width,
+            const SkColor stroke_colors[], int num_stroke_colors)
       : DrawableNode(name, SkPaint()), rect(rect), rx(rx), ry(ry) {
     local_bounds = rect;
 
@@ -159,11 +179,17 @@ private:
 
 class GridNode : public Node {
 public:
-  GridNode(const std::string& name, const SkRect &bounds, float spacing, const SkPaint &paint)
-      : Node(name), bounds(bounds), spacing(spacing), paint(paint) {}
+  GridNode(const std::string &name, const SkRect &bounds, float initial_spacing,
+           const SkPaint &paint)
+      : Node(name), bounds(bounds), paint(paint) {
+    addProperty<float>("Spacing", initial_spacing, [this](float s) {
+      // No direct member to update, but mark dirty to trigger redraw
+    });
+  }
 
 protected:
   void draw(SkCanvas *canvas) override {
+    float spacing = getProperty<float>("Spacing").value;
     for (float x = bounds.fLeft; x < bounds.fRight; x += spacing) {
       canvas->drawLine({x, bounds.fTop}, {x, bounds.fBottom}, paint);
     }
@@ -175,6 +201,5 @@ protected:
 
 private:
   SkRect bounds;
-  float spacing;
   SkPaint paint;
 };

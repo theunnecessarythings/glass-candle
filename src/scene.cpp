@@ -124,23 +124,23 @@ void Node::render(SkCanvas *canvas) {
 }
 
 void Node::setPosition(float x, float y) {
-  local_matrix.setTranslate(x, y);
-  markDirty();
+  getProperty<SkPoint>("Position").value.set(x, y);
+  recomputeLocalMatrix();
 }
 
 void Node::translate(float dx, float dy) {
-  local_matrix.preTranslate(dx, dy);
-  markDirty();
+  getProperty<SkPoint>("Position").value.offset(dx, dy);
+  recomputeLocalMatrix();
 }
 
 void Node::rotate(float degrees, float px, float py) {
-  local_matrix.preRotate(degrees, px, py);
-  markDirty();
+  getProperty<float>("Rotation").value = degrees;
+  recomputeLocalMatrix();
 }
 
 void Node::scale(float sx, float sy, float px, float py) {
-  local_matrix.preScale(sx, sy, px, py);
-  markDirty();
+  getProperty<SkPoint>("Scale").value.set(sx, sy);
+  recomputeLocalMatrix();
 }
 
 void Node::markDirty() {
@@ -150,6 +150,16 @@ void Node::markDirty() {
   for (const auto &child : children) {
     child->markDirty();
   }
+}
+
+void Node::recomputeLocalMatrix() {
+  local_matrix.reset();
+  local_matrix.preRotate(getProperty<float>("Rotation").value);
+  local_matrix.preScale(getProperty<SkPoint>("Scale").value.x(),
+                        getProperty<SkPoint>("Scale").value.y());
+  local_matrix.preTranslate(getProperty<SkPoint>("Position").value.x(),
+                            getProperty<SkPoint>("Position").value.y());
+  markDirty();
 }
 
 ;

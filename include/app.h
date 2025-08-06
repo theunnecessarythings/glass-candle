@@ -76,4 +76,17 @@ private:
   static void setup_style();
 };
 
+namespace PropertyEditor {
+bool EditFloat(const char *label, float *v, float v_speed, float v_min,
+               float v_max, const char *format, ImGuiSliderFlags flags);
+bool EditFloat2(const char *label, float v[2], float v_speed, float v_min,
+                float v_max, const char *format, ImGuiSliderFlags flags);
+bool EditInt(const char *label, int *v, float v_speed, int v_min, int v_max,
+             const char *format, ImGuiSliderFlags flags);
+bool EditText(const char *label, char *buf, size_t buf_size,
+              ImGuiInputTextFlags flags);
+bool EditColor(const char *label, SkColor *color);
+void drawPaintPropertiesUI(SkPaint &paint);
+} // namespace PropertyEditor
+
 #endif // APP_H
