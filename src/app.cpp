@@ -147,9 +147,6 @@ void App::init() {
   skia_init();
   imgui_init();
 
-  lua_manager =
-      std::make_unique<LuaScriptManager>(); // Initialize LuaScriptManager
-
   create_skia_surface();
 
   create_timeline();
@@ -166,7 +163,7 @@ void App::init() {
 #endif
 }
 
-void App::run() {
+void App::run(ScriptManager& scriptManager) {
   if (glfwWindowShouldClose(state.window)) {
 #ifdef __EMSCRIPTEN__
     emscripten_cancel_main_loop();
@@ -194,7 +191,7 @@ void App::run() {
   float delta_time = static_cast<float>(current_time - last_time);
   last_time = current_time;
 
-  timeline.update(delta_time, *lua_manager);
+  timeline.update(delta_time, scriptManager);
   skia_draw();
   imgui_draw();
 

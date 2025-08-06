@@ -14,9 +14,8 @@ class DrawableNode : public Node {
 public:
   DrawableNode(const std::string &name, const SkPaint &paint)
       : Node(name), paint(paint) {
-    addProperty<SkPaint>("Paint", paint, [this](const SkPaint &p) {
-      setPaint(p);
-    });
+    addProperty<SkPaint>("Paint", paint,
+                         [this](const SkPaint &p) { setPaint(p); });
   }
 
   SkPaint &getPaint() { return paint; }
@@ -43,7 +42,8 @@ class RectangleNode : public DrawableNode {
 public:
   RectangleNode(const std::string &name, const SkRect &rect,
                 const SkPaint &paint)
-      : DrawableNode(name, paint), rect(SkRect::MakeWH(rect.width(), rect.height())) {
+      : DrawableNode(name, paint),
+        rect(SkRect::MakeWH(rect.width(), rect.height())) {
     setPosition(rect.x(), rect.y());
     local_bounds = this->rect;
   }
@@ -73,7 +73,8 @@ public:
 
 protected:
   void draw(SkCanvas *canvas) override {
-    canvas->drawCircle(SkPoint::Make(0, 0), getProperty<float>("Radius").value, paint);
+    canvas->drawCircle(SkPoint::Make(0, 0), getProperty<float>("Radius").value,
+                       paint);
   }
 };
 
@@ -83,12 +84,16 @@ public:
            const SkPaint &paint)
       : DrawableNode(name, paint), p1(p1), p2(p2) {
     setPosition(p1.x(), p1.y());
-    local_bounds.set(SkPoint::Make(0,0), SkPoint::Make(p2.x() - p1.x(), p2.y() - p1.y()));
+    local_bounds.set(SkPoint::Make(0, 0),
+                     SkPoint::Make(p2.x() - p1.x(), p2.y() - p1.y()));
     local_bounds.sort();
   }
 
 protected:
-  void draw(SkCanvas *canvas) override { canvas->drawLine(SkPoint::Make(0,0), SkPoint::Make(p2.x() - p1.x(), p2.y() - p1.y()), paint); }
+  void draw(SkCanvas *canvas) override {
+    canvas->drawLine(SkPoint::Make(0, 0),
+                     SkPoint::Make(p2.x() - p1.x(), p2.y() - p1.y()), paint);
+  }
 
 private:
   SkPoint p1, p2;
@@ -98,8 +103,8 @@ class RoundedRectNode : public DrawableNode {
 public:
   RoundedRectNode(const std::string &name, const SkRect &rect, SkScalar rx,
                   SkScalar ry, const SkPaint &paint)
-      : DrawableNode(name, paint), rect(SkRect::MakeWH(rect.width(), rect.height())),
-        rx(rx), ry(ry) {
+      : DrawableNode(name, paint),
+        rect(SkRect::MakeWH(rect.width(), rect.height())), rx(rx), ry(ry) {
     setPosition(rect.x(), rect.y());
     local_bounds = this->rect;
   }
@@ -119,13 +124,13 @@ public:
   TextNode(const std::string &name, const std::string &initial_text,
            const SkFont &font, const SkPaint &paint)
       : DrawableNode(name, paint), font(font) {
-    addProperty<std::string>(
-        "Text", initial_text, [this, font](const std::string &t) {
-          SkRect bounds;
-          font.measureText(t.c_str(), t.length(), SkTextEncoding::kUTF8,
-                           &bounds);
-          local_bounds = bounds;
-        });
+    addProperty<std::string>("Text", initial_text,
+                             [this, font](const std::string &t) {
+                               SkRect bounds;
+                               font.measureText(t.c_str(), t.length(),
+                                                SkTextEncoding::kUTF8, &bounds);
+                               local_bounds = bounds;
+                             });
     SkRect bounds;
     font.measureText(initial_text.c_str(), initial_text.length(),
                      SkTextEncoding::kUTF8, &bounds);
@@ -147,8 +152,8 @@ public:
   FrameNode(const std::string &name, const SkRect &rect, SkScalar rx,
             SkScalar ry, SkColor fill_color, float stroke_width,
             const SkColor stroke_colors[], int num_stroke_colors)
-      : DrawableNode(name, SkPaint()), rect(SkRect::MakeWH(rect.width(), rect.height())),
-        rx(rx), ry(ry) {
+      : DrawableNode(name, SkPaint()),
+        rect(SkRect::MakeWH(rect.width(), rect.height())), rx(rx), ry(ry) {
     setPosition(rect.x(), rect.y());
     local_bounds = this->rect;
 
@@ -188,7 +193,8 @@ class GridNode : public Node {
 public:
   GridNode(const std::string &name, const SkRect &bounds, float initial_spacing,
            const SkPaint &paint)
-      : Node(name), bounds(SkRect::MakeWH(bounds.width(), bounds.height())), paint(paint) {
+      : Node(name), bounds(SkRect::MakeWH(bounds.width(), bounds.height())),
+        paint(paint) {
     setPosition(bounds.x(), bounds.y());
     local_bounds = this->bounds;
     addProperty<float>("Spacing", initial_spacing, [this](float s) {

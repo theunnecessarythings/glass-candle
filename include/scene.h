@@ -21,7 +21,7 @@
 #include "properties.h"
 
 class Node;
-class LuaScriptManager; // Forward declaration
+class ScriptManager;
 
 #ifdef __EMSCRIPTEN__
 static const char *FONT_DIR = "fonts";
@@ -111,7 +111,7 @@ public:
    * @brief Updates node logic and animations.
    * @param dt The time delta since the last frame.
    */
-  virtual void update(float dt, LuaScriptManager &lua_manager);
+  virtual void update(float dt, ScriptManager &scriptManager);
 
   /**
    * @brief The render pass. Draws the node. Culling is now handled by the Scene
@@ -238,7 +238,7 @@ public:
    * @brief Updates the scene's state, including animations and logic.
    * @param dt The time delta since the last frame.
    */
-  virtual void update(float dt, LuaScriptManager &lua_manager);
+  virtual void update(float dt, ScriptManager &scriptManager);
 
   float getSceneDuration() const { return scene_duration; }
   void setSceneDuration(float duration) { scene_duration = duration; }
@@ -265,7 +265,7 @@ public:
   void next_scene();
   void previous_scene();
   Scene &get_current_scene();
-  void update(float delta_time, LuaScriptManager &lua_manager);
+  void update(float delta_time, ScriptManager &scriptManager);
   float get_total_time() const;
   float get_current_scene_time() const;
   size_t get_scene_count() const;

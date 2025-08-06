@@ -1,5 +1,5 @@
 #include "scene.h"
-#include "lua_script_manager.h"
+#include "script_manager.h"
 
 void Timeline::render(SkCanvas *canvas) {
   if (scenes.empty())
@@ -25,14 +25,14 @@ void Timeline::previous_scene() {
 
 Scene &Timeline::get_current_scene() { return *scenes[current_scene]; }
 
-void Timeline::update(float delta_time, LuaScriptManager& lua_manager) {
+void Timeline::update(float delta_time, ScriptManager &scriptManager) {
   if (scenes.empty())
     return;
   current_time += delta_time;
   total_time += delta_time;
 
   // Update the current scene with the time delta
-  scenes[current_scene]->update(delta_time, lua_manager);
+  scenes[current_scene]->update(delta_time, scriptManager);
 
   if (current_time >= scenes[current_scene]->getSceneDuration()) {
     current_time = 0.0f;
@@ -120,15 +120,14 @@ void Node::updateTransforms(std::list<std::shared_ptr<Node>> &allNodes) {
   }
 }
 
-void Node::update(float dt, LuaScriptManager& lua_manager) {
-  // Base implementation does nothing, override in subclasses
+void Node::update(float dt, ScriptManager &scriptManager) {
   if (!script_code.empty()) {
-    // std::cout << "Executing script for node: " << name << std::endl;
-    lua_manager.exposeNode(shared_from_this());
-    lua_manager.executeScript(script_code);
+    scriptManager.exposeNode(
+        shared_from_this()); // Expose current node to script
+    scriptManager.eval(script_code);
   }
   for (const auto &child : children) {
-    child->update(dt, lua_manager);
+    child->update(dt, scriptManager);
   }
 }
 
@@ -283,7 +282,7 @@ void Scene::render(SkCanvas *canvas) {
   // surface->flushAndSubmit();
 }
 
-void Scene::update(float dt, LuaScriptManager& lua_manager) {
+void Scene::update(float dt, ScriptManager &scriptManager) {
   // Default implementation: update all nodes recursively
-  root->update(dt, lua_manager);
+  root->update(dt, scriptManager);
 }

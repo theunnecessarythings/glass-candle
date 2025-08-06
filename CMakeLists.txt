@@ -8,7 +8,7 @@ set(SOURCE_FILES
     main.cpp
     src/app.cpp
     src/scene.cpp
-    src/lua_script_manager.cpp
+    src/script_manager.cpp
     imgui/imgui.cpp
     imgui/imgui_draw.cpp
     imgui/imgui_tables.cpp
@@ -16,74 +16,6 @@ set(SOURCE_FILES
     imgui/imgui_demo.cpp
     imgui/backends/imgui_impl_opengl3.cpp
     imgui/backends/imgui_impl_glfw.cpp
-    lua/src/lapi.c
-    lua/src/lcode.c
-    lua/src/lctype.c
-    lua/src/ldebug.c
-    lua/src/ldo.c
-    lua/src/ldump.c
-    lua/src/lfunc.c
-    lua/src/lgc.c
-    lua/src/llex.c
-    lua/src/lmem.c
-    lua/src/lobject.c
-    lua/src/lopcodes.c
-    lua/src/lparser.c
-    lua/src/lstate.c
-    lua/src/lstring.c
-    lua/src/ltable.c
-    lua/src/ltm.c
-    lua/src/lundump.c
-    lua/src/lvm.c
-    lua/src/lzio.c
-    lua/src/lauxlib.c
-    lua/src/lbaselib.c
-    lua/src/lcorolib.c
-    lua/src/ldblib.c
-    lua/src/liolib.c
-    lua/src/lmathlib.c
-    lua/src/loslib.c
-    lua/src/lstrlib.c
-    lua/src/ltablib.c
-    lua/src/lutf8lib.c
-    lua/src/loadlib.c
-    lua/src/linit.c
-)
-
-set_source_files_properties(
-    lua/src/lapi.c
-    lua/src/lcode.c
-    lua/src/lctype.c
-    lua/src/ldebug.c
-    lua/src/ldo.c
-    lua/src/ldump.c
-    lua/src/lfunc.c
-    lua/src/lgc.c
-    lua/src/llex.c
-    lua/src/lmem.c
-    lua/src/lobject.c
-    lua/src/lopcodes.c
-    lua/src/lparser.c
-    lua/src/lstate.c
-    lua/src/lstring.c
-    lua/src/ltable.c
-    lua/src/ltm.c
-    lua/src/lundump.c
-    lua/src/lvm.c
-    lua/src/lzio.c
-    lua/src/lauxlib.c
-    lua/src/lbaselib.c
-    lua/src/lcorolib.c
-    lua/src/ldblib.c
-    lua/src/liolib.c
-    lua/src/lmathlib.c
-    lua/src/loslib.c
-    lua/src/lstrlib.c
-    lua/src/ltablib.c
-    lua/src/lutf8lib.c
-    lua/src/loadlib.c
-    lua/src/linit.c
-    PROPERTIES LANGUAGE C
 )
 
 set(SKIA_DIR "/home/sreeraj/ubuntu/Documents/skia")
@@ -107,8 +39,6 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Emscripten")
         ${SKIA_DIR} 
         include
         scenes
-        lua/src
-        sol2/include
     )
 
     # --- Set Emscripten-specific Linker Flags ---
@@ -146,8 +76,7 @@ else()
         include
         scenes
         ${FONTCONFIG_INCLUDE_DIRS}
-        lua/src
-        sol2/include
+        chaiscript/include
     )
 
     # --- Link against native libraries ---
