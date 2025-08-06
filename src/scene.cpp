@@ -1,5 +1,6 @@
 #include "scene.h"
 #include "script_manager.h"
+#include <chaiscript/chaiscript.hpp>
 
 void Timeline::render(SkCanvas *canvas) {
   if (scenes.empty())
@@ -25,18 +26,48 @@ void Timeline::previous_scene() {
 
 Scene &Timeline::get_current_scene() { return *scenes[current_scene]; }
 
-void Timeline::update(float delta_time, ScriptManager &scriptManager) {
-  if (scenes.empty())
-    return;
-  current_time += delta_time;
-  total_time += delta_time;
+chaiscript::Boxed_Value Node::getChaiProperty(const std::string &name) {
+  for (const auto &prop : properties) {
+    if (prop->label == name) {
+      if (Property<float> *p = dynamic_cast<Property<float> *>(prop.get())) {
+        return chaiscript::var(p->value);
+      } else if (Property<SkPoint> *p =
+                     dynamic_cast<Property<SkPoint> *>(prop.get())) {
+        return chaiscript::var(p->value);
+      } else if (Property<std::string> *p =
+                     dynamic_cast<Property<std::string> *>(prop.get())) {
+        return chaiscript::var(p->value);
+      } else if (Property<SkPaint> *p =
+                     dynamic_cast<Property<SkPaint> *>(prop.get())) {
+        return chaiscript::var(p->value);
+      } else if (Property<SkColor> *p =
+                     dynamic_cast<Property<SkColor> *>(prop.get())) {
+        return chaiscript::var(p->value);
+      }
+    }
+  }
+  throw std::runtime_error("Property not found or not exposed to ChaiScript: " +
+                           name);
+}
 
-  // Update the current scene with the time delta
-  scenes[current_scene]->update(delta_time, scriptManager);
+void Node::setChaiProperty(const std::string &name,
+                           chaiscript::Boxed_Value value) {
+  for (const auto &prop : properties) {
+    if (prop->label == name) {
+      prop->setChaiValue(value);
+      return;
+    }
+  }
+  throw std::runtime_error("Property not found: " + name);
+}
 
-  if (current_time >= scenes[current_scene]->getSceneDuration()) {
-    current_time = 0.0f;
-    next_scene();
+void Node::update(float dt, ScriptManager &scriptManager) {
+  if (!script_code.empty()) {
+    scriptManager.exposeNode(shared_from_this());
+    scriptManager.eval(script_code);
+  }
+  for (const auto &child : children) {
+    child->update(dt, scriptManager);
   }
 }
 
@@ -117,17 +148,6 @@ void Node::updateTransforms(std::list<std::shared_ptr<Node>> &allNodes) {
 
   for (const auto &child : children) {
     child->updateTransforms(allNodes);
-  }
-}
-
-void Node::update(float dt, ScriptManager &scriptManager) {
-  if (!script_code.empty()) {
-    scriptManager.exposeNode(
-        shared_from_this()); // Expose current node to script
-    scriptManager.eval(script_code);
-  }
-  for (const auto &child : children) {
-    child->update(dt, scriptManager);
   }
 }
 
@@ -285,4 +305,17 @@ void Scene::render(SkCanvas *canvas) {
 void Scene::update(float dt, ScriptManager &scriptManager) {
   // Default implementation: update all nodes recursively
   root->update(dt, scriptManager);
+}
+
+void Timeline::update(float dt, ScriptManager &scriptManager) {
+  if (scenes.empty())
+    return;
+
+  current_time += dt;
+  total_time += dt;
+  scenes[current_scene]->update(dt, scriptManager);
+  if (current_time >= scenes[current_scene]->getSceneDuration()) {
+    current_time = 0.0f;
+    next_scene();
+  }
 }

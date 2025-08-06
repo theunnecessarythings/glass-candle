@@ -9,6 +9,11 @@
 #include "include/core/SkColor.h"
 #include "include/core/SkPaint.h"
 #include "include/core/SkPoint.h"
+#include <chaiscript/chaiscript.hpp>
+
+namespace chaiscript {
+  class Boxed_Value;
+}
 
 // Forward declaration
 class Node;
@@ -39,6 +44,7 @@ public:
       : label(label), owner(owner) {}
   virtual ~PropertyBase() = default;
   virtual void drawUI() = 0;
+  virtual void setChaiValue(chaiscript::Boxed_Value value) = 0;
 };
 
 // Templated property class
@@ -52,6 +58,12 @@ public:
       : PropertyBase(label, owner), value(initial_value), setter(setter_func) {}
 
   void drawUI() override;
+  void setChaiValue(chaiscript::Boxed_Value value) override {
+    this->value = chaiscript::boxed_cast<T>(value);
+    if (setter) {
+      setter(this->value);
+    }
+  }
 };
 
 template <typename T> void Property<T>::drawUI() {

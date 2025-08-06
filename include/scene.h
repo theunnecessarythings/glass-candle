@@ -151,6 +151,9 @@ public:
   }
   SkPoint getLocalScale() const { return getProperty<SkPoint>("Scale").value; }
 
+  chaiscript::Boxed_Value getChaiProperty(const std::string& name);
+  void setChaiProperty(const std::string& name, chaiscript::Boxed_Value value);
+
   virtual void drawPropertiesUI() {
     for (const auto &prop : properties) {
       prop->drawUI();

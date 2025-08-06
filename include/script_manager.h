@@ -8,7 +8,6 @@ public:
   ScriptManager();
   ~ScriptManager();
 
-  void executeScript(const std::string &script);
   chaiscript::Boxed_Value eval(const std::string &script);
   void exposeNode(std::shared_ptr<Node> node);
 

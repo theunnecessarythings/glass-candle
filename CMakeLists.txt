@@ -39,6 +39,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Emscripten")
         ${SKIA_DIR} 
         include
         scenes
+        chaiscript/include
     )
 
     # --- Set Emscripten-specific Linker Flags ---
