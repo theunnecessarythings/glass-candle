@@ -84,6 +84,16 @@ void Node::addChild(std::shared_ptr<Node> child) {
   }
 }
 
+void Node::removeChild(std::shared_ptr<Node> child_to_remove) {
+  // Find and remove the child from the children vector
+  auto it = std::remove(children.begin(), children.end(), child_to_remove);
+  if (it != children.end()) {
+    children.erase(it, children.end());
+    child_to_remove->parent = nullptr; // Detach from parent
+    markDirty(); // Mark this node as dirty since its children changed
+  }
+}
+
 void Node::updateTransforms(std::list<std::shared_ptr<Node>> &allNodes) {
   if (is_dirty) {
     if (parent) {
@@ -154,11 +164,19 @@ void Node::markDirty() {
 
 void Node::recomputeLocalMatrix() {
   local_matrix.reset();
-  local_matrix.preRotate(getProperty<float>("Rotation").value);
-  local_matrix.preScale(getProperty<SkPoint>("Scale").value.x(),
-                        getProperty<SkPoint>("Scale").value.y());
+
   local_matrix.preTranslate(getProperty<SkPoint>("Position").value.x(),
                             getProperty<SkPoint>("Position").value.y());
+
+  local_matrix.preTranslate(local_bounds.centerX(), local_bounds.centerY());
+
+  local_matrix.preRotate(getProperty<float>("Rotation").value);
+
+  local_matrix.preScale(getProperty<SkPoint>("Scale").value.x(),
+                        getProperty<SkPoint>("Scale").value.y());
+
+  local_matrix.preTranslate(-local_bounds.centerX(), -local_bounds.centerY());
+
   markDirty();
 }
 

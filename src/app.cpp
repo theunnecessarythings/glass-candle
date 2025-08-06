@@ -390,6 +390,36 @@ void App::draw_node_recursive(std::shared_ptr<Node> node, int node_id) {
     selected_node = node;
   }
 
+  // Context menu for nodes
+  if (ImGui::BeginPopupContextItem()) {
+    if (ImGui::BeginMenu("Add Node")) {
+      if (ImGui::MenuItem("CircleNode")) {
+        node->addChild(std::make_shared<CircleNode>(
+            "New Circle", SkPoint::Make(0, 0), 50.0f, SkPaint()));
+      }
+      if (ImGui::MenuItem("RectangleNode")) {
+        node->addChild(std::make_shared<RectangleNode>(
+            "New Rectangle", SkRect::MakeXYWH(0, 0, 100, 100), SkPaint()));
+      }
+      if (ImGui::MenuItem("TextNode")) {
+        node->addChild(std::make_shared<TextNode>("New Text", "Hello", SkFont(),
+                                                  SkPaint()));
+      }
+      if (ImGui::MenuItem("GridNode")) {
+        node->addChild(std::make_shared<GridNode>(
+            "New Grid", SkRect::MakeXYWH(0, 0, 200, 200), 20.0f, SkPaint()));
+      }
+      ImGui::EndMenu();
+    }
+    if (node->getParent() && ImGui::MenuItem("Delete Node")) {
+      node->getParent()->removeChild(node);
+      if (selected_node == node) {
+        selected_node = nullptr; // Deselect if deleted
+      }
+    }
+    ImGui::EndPopup();
+  }
+
   if (node_open) {
     ImGui::Indent(8);
     int child_id = 0;
@@ -437,6 +467,13 @@ void App::imgui_draw() {
   timeline_window();
   scenegraph_window();
   properties_window();
+
+  // Handle Delete key press
+  if (ImGui::IsKeyPressed(ImGuiKey_Delete) && selected_node &&
+      selected_node->getParent()) {
+    selected_node->getParent()->removeChild(selected_node);
+    selected_node = nullptr; // Deselect the deleted node
+  }
 
   ImGui::Render();
   ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());

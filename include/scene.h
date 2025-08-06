@@ -94,6 +94,7 @@ public:
   virtual ~Node() = default;
 
   void addChild(std::shared_ptr<Node> child);
+  void removeChild(std::shared_ptr<Node> child);
 
   /**
    * @brief The update pass. Recursively updates transformations and bounding
@@ -129,6 +130,7 @@ public:
   }
   const SkMatrix &getWorldMatrix() const { return world_matrix; }
   const std::string &getName() const { return name; }
+  Node *getParent() const { return parent; }
 
   // Getters for properties (accessing through the properties vector)
   SkPoint getLocalPosition() const {

@@ -79,7 +79,7 @@ public:
         stroke_colors, 2);
     SkPaint paint;
     auto circle =
-        std::make_shared<CircleNode>("Circle", SkPoint::Make(200, 200), 80,
+        std::make_shared<CircleNode>("Circle", SkPoint::Make(100, 100), 80,
                                      paint); // Red circle
     getRoot()->addChild(main_frame);
     main_frame->addChild(circle);
