@@ -16,6 +16,8 @@ set(SOURCE_FILES
     imgui/imgui_demo.cpp
     imgui/backends/imgui_impl_opengl3.cpp
     imgui/backends/imgui_impl_glfw.cpp
+    ImGuiColorTextEdit/TextEditor.cpp
+    ImGuiColorTextEdit/LanguageDefinitions.cpp
 )
 
 set(SKIA_DIR "/home/sreeraj/ubuntu/Documents/skia")
@@ -39,6 +41,8 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Emscripten")
         ${SKIA_DIR} 
         include
         scenes
+        ImGuiColorTextEdit
+        ImGuiColorTextEdit/vendor/regex/include
         chaiscript/include
     )
 
@@ -77,7 +81,9 @@ else()
         include
         scenes
         ${FONTCONFIG_INCLUDE_DIRS}
+        ImGuiColorTextEdit
         chaiscript/include
+        ImGuiColorTextEdit/vendor/regex/include
     )
 
     # --- Link against native libraries ---

@@ -93,6 +93,10 @@ void App::imgui_init() {
   style.FontScaleDpi = main_scale;
   setup_style();
 
+  editor = std::make_unique<TextEditor>();
+  editor->SetLanguageDefinition(TextEditor::LanguageDefinitionId::Cpp);
+  static const char *fileToEdit = "../ImGuiColorTextEdit/TextEditor.cpp";
+
 #ifdef __EMSCRIPTEN__
   const char *glsl_version = "#version 300 es";
 #else
@@ -163,7 +167,7 @@ void App::init() {
 #endif
 }
 
-void App::run(ScriptManager& scriptManager) {
+void App::run(ScriptManager &scriptManager) {
   if (glfwWindowShouldClose(state.window)) {
 #ifdef __EMSCRIPTEN__
     emscripten_cancel_main_loop();
@@ -457,6 +461,24 @@ void App::properties_window() {
   ImGui::End();
 }
 
+void App::script_editor_window() {
+  editor->Render("Script Editor");
+  if (selected_node) {
+    if (selected_node != previous_selected_node) {
+      editor->SetText(selected_node->getScriptCode());
+      previous_selected_node = selected_node;
+    }
+    if (editor->IsTextChanged()) {
+      selected_node->setScriptCode(editor->GetText());
+    }
+  } else {
+    if (previous_selected_node) {
+      editor->SetText(""); // Clear editor if no node is selected
+      previous_selected_node = nullptr;
+    }
+  }
+}
+
 void App::imgui_draw() {
   ImGui_ImplOpenGL3_NewFrame();
   ImGui_ImplGlfw_NewFrame();
@@ -467,6 +489,7 @@ void App::imgui_draw() {
   timeline_window();
   scenegraph_window();
   properties_window();
+  script_editor_window();
 
   // Handle Delete key press
   if (ImGui::IsKeyPressed(ImGuiKey_Delete) && selected_node &&
@@ -510,14 +533,20 @@ Size=354,636
 Collapsed=0
 DockId=0x00000006,0
 
+[Window][Script Editor]
+Pos=597,366
+Size=354,636
+Collapsed=0
+DockId=0x00000006,1
+
 [Docking][Data]
 DockSpace     ID=0x810865DE Window=0xCCA0B85B Pos=6,6 Size=945,996 Split=X
   DockNode    ID=0x00000003 Parent=0x810865DE SizeRef=589,996 Split=Y
-    DockNode  ID=0x00000001 Parent=0x00000003 SizeRef=945,900 CentralNode=1
+    DockNode  ID=0x00000001 Parent=0x00000003 SizeRef=945,900 CentralNode=1 Selected=0xE89E0DC0
     DockNode  ID=0x00000002 Parent=0x00000003 SizeRef=945,94 Selected=0x4F89F0DC
   DockNode    ID=0x00000004 Parent=0x810865DE SizeRef=354,996 Split=Y Selected=0xC60D965A
     DockNode  ID=0x00000005 Parent=0x00000004 SizeRef=253,358 Selected=0xC60D965A
-    DockNode  ID=0x00000006 Parent=0x00000004 SizeRef=253,636 Selected=0x8C72BEA8
+    DockNode  ID=0x00000006 Parent=0x00000004 SizeRef=253,636 Selected=0xE89E0DC0
   )";
 
   ImGui::LoadIniSettingsFromMemory(ini_data, strlen(ini_data));
@@ -525,9 +554,10 @@ DockSpace     ID=0x810865DE Window=0xCCA0B85B Pos=6,6 Size=945,996 Split=X
   ImGuiStyle &style = ImGui::GetStyle();
   ImGuiIO &io = ImGui::GetIO();
 #ifdef __EMSCRIPTEN__
-  auto font_path = "fonts/Ubuntu-R.ttf";
+  auto font_path = "fonts/UbuntuMono-R.ttf";
 #else
-  auto font_path = "../fonts/Ubuntu-R.ttf";
+  auto font_path =
+      "../fonts/UbuntuMono-R.ttf"; // You might need to acquire this font
 #endif
   io.FontDefault = io.Fonts->AddFontFromFileTTF(font_path, 18.0f);
   if (!io.FontDefault) {

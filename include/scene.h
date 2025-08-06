@@ -91,8 +91,7 @@ public:
     addProperty<float>("Rotation", 0.0f, [this](float r) { rotate(r); });
     addProperty<SkPoint>("Scale", SkPoint::Make(1, 1),
                          [this](const SkPoint &s) { scale(s.x(), s.y()); });
-    addProperty<std::string>("Script", script_code,
-                             [this](const std::string &s) { script_code = s; });
+    
   }
   virtual ~Node() = default;
 
@@ -127,11 +126,8 @@ public:
 
   void scale(float sx, float sy, float px = 0.0f, float py = 0.0f);
 
-  void setScriptCode(const std::string &code) {
-    getProperty<std::string>("Script").value = code;
-    script_code = code; // Ensure the internal member is also updated
-    markDirty();
-  }
+  void setScriptCode(const std::string &code);
+  const std::string &getScriptCode() const { return script_code; }
 
   const std::string &getName() const { return name; }
   Node *getParent() const { return parent; }

@@ -25,6 +25,7 @@
 #include "include/gpu/ganesh/gl/GrGLInterface.h"
 #include "include/gpu/ganesh/gl/GrGLTypes.h"
 
+#include "TextEditor.h"
 #include <iostream>
 
 #include "scene.h"
@@ -41,12 +42,15 @@ struct App {
   bool show_demo_window = true;
   Timeline timeline;
   std::shared_ptr<Node> selected_node;
+  std::shared_ptr<Node> previous_selected_node;
+
+  std::unique_ptr<TextEditor> editor;
 
   App() {};
 
   void init();
   void create_skia_surface();
-  void run(ScriptManager& scriptManager);
+  void run(ScriptManager &scriptManager);
   void resize_canvas();
 
   ~App() {
@@ -73,6 +77,7 @@ private:
   void timeline_window();
   void scenegraph_window();
   void properties_window();
+  void script_editor_window();
   void draw_node_recursive(std::shared_ptr<Node> node, int node_id);
 
   void create_timeline();

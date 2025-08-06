@@ -26,6 +26,11 @@ void Timeline::previous_scene() {
 
 Scene &Timeline::get_current_scene() { return *scenes[current_scene]; }
 
+void Node::setScriptCode(const std::string &code) {
+  script_code = code;
+  markDirty();
+}
+
 chaiscript::Boxed_Value Node::getChaiProperty(const std::string &name) {
   for (const auto &prop : properties) {
     if (prop->label == name) {
