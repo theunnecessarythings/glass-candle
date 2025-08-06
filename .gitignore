@@ -2,3 +2,5 @@ build/
 .cache/
 imgui/
 build_wasm/
+sol2/
+lua/

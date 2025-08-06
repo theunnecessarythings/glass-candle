@@ -71,12 +71,13 @@ template <typename T> void Property<T>::drawUI() {
     }
   } else if constexpr (std::is_same_v<T, std::string>) {
     // For string, we need a char buffer for ImGui
-    static const size_t BUFFER_SIZE = 256;
+    static const size_t BUFFER_SIZE = 4096; // Increased buffer size for scripts
     char buffer[BUFFER_SIZE];
     strncpy(buffer, value.c_str(), BUFFER_SIZE - 1);
     buffer[BUFFER_SIZE - 1] = '\0';
 
-    if (PropertyEditor::EditText(label.c_str(), buffer, BUFFER_SIZE)) {
+    // Use InputTextMultiline for script editing
+    if (ImGui::InputTextMultiline(label.c_str(), buffer, BUFFER_SIZE, ImVec2(-FLT_MIN, ImGui::GetTextLineHeight() * 16))) {
       value = buffer; // Update the std::string value
       if (setter)
         setter(value);

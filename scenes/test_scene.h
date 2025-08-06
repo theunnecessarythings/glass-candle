@@ -81,6 +81,7 @@ public:
     auto circle =
         std::make_shared<CircleNode>("Circle", SkPoint::Make(100, 100), 80,
                                      paint); // Red circle
+    circle->setScriptCode("node.position.x = node.position.x + 1"); // Example Lua script
     getRoot()->addChild(main_frame);
     main_frame->addChild(circle);
   }

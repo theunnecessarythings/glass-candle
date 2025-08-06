@@ -21,6 +21,7 @@
 #include "properties.h"
 
 class Node;
+class LuaScriptManager; // Forward declaration
 
 #ifdef __EMSCRIPTEN__
 static const char *FONT_DIR = "fonts";
@@ -90,6 +91,8 @@ public:
     addProperty<float>("Rotation", 0.0f, [this](float r) { rotate(r); });
     addProperty<SkPoint>("Scale", SkPoint::Make(1, 1),
                          [this](const SkPoint &s) { scale(s.x(), s.y()); });
+    addProperty<std::string>("Script", script_code,
+                             [this](const std::string &s) { script_code = s; });
   }
   virtual ~Node() = default;
 
@@ -108,7 +111,7 @@ public:
    * @brief Updates node logic and animations.
    * @param dt The time delta since the last frame.
    */
-  virtual void update(float dt);
+  virtual void update(float dt, LuaScriptManager &lua_manager);
 
   /**
    * @brief The render pass. Draws the node. Culling is now handled by the Scene
@@ -124,13 +127,20 @@ public:
 
   void scale(float sx, float sy, float px = 0.0f, float py = 0.0f);
 
+  void setScriptCode(const std::string &code) {
+    getProperty<std::string>("Script").value = code;
+    script_code = code; // Ensure the internal member is also updated
+    markDirty();
+  }
+
+  const std::string &getName() const { return name; }
+  Node *getParent() const { return parent; }
+
   const SkRect &getWorldBounds() const { return world_bounds; }
   const std::vector<std::shared_ptr<Node>> &getChildren() const {
     return children;
   }
   const SkMatrix &getWorldMatrix() const { return world_matrix; }
-  const std::string &getName() const { return name; }
-  Node *getParent() const { return parent; }
 
   // Getters for properties (accessing through the properties vector)
   SkPoint getLocalPosition() const {
@@ -163,6 +173,8 @@ protected:
   std::vector<std::shared_ptr<Node>> children;
   std::string name;
 
+  std::string script_code; // New: Lua script code for this node
+
   std::vector<std::unique_ptr<PropertyBase>> properties;
 
   template <typename T>
@@ -179,6 +191,7 @@ protected:
         label, this, std::string(initial_value), setter));
   }
 
+public:
   template <typename T>
   Property<T> &getProperty(const std::string &label) const {
     for (const auto &prop : properties) {
@@ -190,6 +203,7 @@ protected:
     throw std::runtime_error("Property not found: " + label);
   }
 
+protected:
   void recomputeLocalMatrix();
 };
 
@@ -224,7 +238,7 @@ public:
    * @brief Updates the scene's state, including animations and logic.
    * @param dt The time delta since the last frame.
    */
-  virtual void update(float dt);
+  virtual void update(float dt, LuaScriptManager &lua_manager);
 
   float getSceneDuration() const { return scene_duration; }
   void setSceneDuration(float duration) { scene_duration = duration; }
@@ -251,7 +265,7 @@ public:
   void next_scene();
   void previous_scene();
   Scene &get_current_scene();
-  void update(float delta_time);
+  void update(float delta_time, LuaScriptManager &lua_manager);
   float get_total_time() const;
   float get_current_scene_time() const;
   size_t get_scene_count() const;

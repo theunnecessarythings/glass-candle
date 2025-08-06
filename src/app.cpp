@@ -147,6 +147,8 @@ void App::init() {
   skia_init();
   imgui_init();
 
+  lua_manager = std::make_unique<LuaScriptManager>(); // Initialize LuaScriptManager
+
   create_skia_surface();
 
   create_timeline();
@@ -191,7 +193,7 @@ void App::run() {
   float delta_time = static_cast<float>(current_time - last_time);
   last_time = current_time;
 
-  timeline.update(delta_time);
+  timeline.update(delta_time, *lua_manager);
   skia_draw();
   imgui_draw();
 
@@ -484,10 +486,14 @@ void App::setup_style() {
   ImGuiIO &io = ImGui::GetIO();
 #ifdef __EMSCRIPTEN__
   auto font_path = "fonts/Ubuntu-R.ttf";
-#else
+  #else
   auto font_path = "../fonts/Ubuntu-R.ttf";
 #endif
   io.FontDefault = io.Fonts->AddFontFromFileTTF(font_path, 18.0f);
+  if (!io.FontDefault) {
+    std::cerr << "Error: Could not load font file: " << font_path << std::endl;
+    exit(1);
+  }
 
   style.Alpha = 1.0f;
   style.DisabledAlpha = 1.0f;

@@ -28,6 +28,7 @@
 #include <iostream>
 
 #include "scene.h"
+#include "lua_script_manager.h"
 
 struct App {
   struct State {
@@ -40,6 +41,7 @@ struct App {
   bool show_demo_window = true;
   Timeline timeline;
   std::shared_ptr<Node> selected_node;
+  std::unique_ptr<LuaScriptManager> lua_manager; // Owned by App
 
   App() {};
 
