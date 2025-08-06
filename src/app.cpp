@@ -147,7 +147,8 @@ void App::init() {
   skia_init();
   imgui_init();
 
-  lua_manager = std::make_unique<LuaScriptManager>(); // Initialize LuaScriptManager
+  lua_manager =
+      std::make_unique<LuaScriptManager>(); // Initialize LuaScriptManager
 
   create_skia_surface();
 
@@ -482,11 +483,53 @@ void App::imgui_draw() {
 }
 
 void App::setup_style() {
+
+  const char *ini_data = R"(
+[Window][###DockSpaceHost]
+Pos=0,0
+Size=957,1008
+Collapsed=0
+
+[Window][Debug##Default]
+Pos=60,60
+Size=400,400
+Collapsed=0
+
+[Window][Timeline]
+Pos=6,908
+Size=589,94
+Collapsed=0
+DockId=0x00000002,0
+
+[Window][Scene Graph]
+Pos=597,6
+Size=354,358
+Collapsed=0
+DockId=0x00000005,0
+
+[Window][Properties]
+Pos=597,366
+Size=354,636
+Collapsed=0
+DockId=0x00000006,0
+
+[Docking][Data]
+DockSpace     ID=0x810865DE Window=0xCCA0B85B Pos=6,6 Size=945,996 Split=X
+  DockNode    ID=0x00000003 Parent=0x810865DE SizeRef=589,996 Split=Y
+    DockNode  ID=0x00000001 Parent=0x00000003 SizeRef=945,900 CentralNode=1
+    DockNode  ID=0x00000002 Parent=0x00000003 SizeRef=945,94 Selected=0x4F89F0DC
+  DockNode    ID=0x00000004 Parent=0x810865DE SizeRef=354,996 Split=Y Selected=0xC60D965A
+    DockNode  ID=0x00000005 Parent=0x00000004 SizeRef=253,358 Selected=0xC60D965A
+    DockNode  ID=0x00000006 Parent=0x00000004 SizeRef=253,636 Selected=0x8C72BEA8
+  )";
+
+  ImGui::LoadIniSettingsFromMemory(ini_data, strlen(ini_data));
+
   ImGuiStyle &style = ImGui::GetStyle();
   ImGuiIO &io = ImGui::GetIO();
 #ifdef __EMSCRIPTEN__
   auto font_path = "fonts/Ubuntu-R.ttf";
-  #else
+#else
   auto font_path = "../fonts/Ubuntu-R.ttf";
 #endif
   io.FontDefault = io.Fonts->AddFontFromFileTTF(font_path, 18.0f);

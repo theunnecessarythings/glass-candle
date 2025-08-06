@@ -15,22 +15,22 @@ LuaScriptManager::LuaScriptManager() {
       "set", sol::resolve<void(float, float)>(&SkPoint::set));
 
   // Expose NodePositionProxy
-  lua.new_usertype<NodePositionProxy>("NodePositionProxy",
-      "x", sol::property(&NodePositionProxy::get_x, &NodePositionProxy::set_x),
-      "y", sol::property(&NodePositionProxy::get_y, &NodePositionProxy::set_y)
-  );
+  lua.new_usertype<NodePositionProxy>(
+      "NodePositionProxy", "x",
+      sol::property(&NodePositionProxy::get_x, &NodePositionProxy::set_x), "y",
+      sol::property(&NodePositionProxy::get_y, &NodePositionProxy::set_y));
 
   // Expose Node properties
   lua.new_usertype<Node>(
       "Node", "name", sol::readonly_property(&Node::getName), "position",
       sol::property(
-          [](Node &n) { 
+          [](Node &n) {
             std::cout << "Getting position: (" << n.getLocalPosition().x()
-                      << ", " << n.getLocalPosition().y() << ")\n";
+                      << ", " << n.getLocalPosition().y() << "\n";
             return NodePositionProxy(&n);
           },
           [](Node &n, SkPoint p) {
-            std::cout << "Setting position to (" << p.x() << ", " << p.y() 
+            std::cout << "Setting position to (" << p.x() << ", " << p.y()
                       << ")\n";
             n.setPosition(p.x(), p.y());
           }),
@@ -53,10 +53,12 @@ void LuaScriptManager::executeScript(const std::string &script) {
   std::cout << "Attempting to execute Lua script: " << script << std::endl;
   try {
     lua.script(script);
-    std::cout << "Lua script executed successfully." << std::endl;
-  } catch (const sol::error &err) {
-    std::cerr << "Lua error: " << err.what() << std::endl;
+  } catch (std::runtime_error &e) {
+    std::cerr << "Catching from execute script: " << e.what() << std::endl;
+    return;
   }
+
+  std::cout << "Lua script executed successfully." << std::endl;
 }
 
 void LuaScriptManager::exposeNode(std::shared_ptr<Node> node) {
@@ -65,17 +67,17 @@ void LuaScriptManager::exposeNode(std::shared_ptr<Node> node) {
 
 // NodePositionProxy implementations
 float LuaScriptManager::NodePositionProxy::get_x() const {
-    return node->getLocalPosition().x();
+  return node->getLocalPosition().x();
 }
 
 void LuaScriptManager::NodePositionProxy::set_x(float val) {
-    node->setPosition(val, node->getLocalPosition().y());
+  node->setPosition(val, node->getLocalPosition().y());
 }
 
 float LuaScriptManager::NodePositionProxy::get_y() const {
-    return node->getLocalPosition().y();
+  return node->getLocalPosition().y();
 }
 
 void LuaScriptManager::NodePositionProxy::set_y(float val) {
-    node->setPosition(node->getLocalPosition().x(), val);
+  node->setPosition(node->getLocalPosition().x(), val);
 }
