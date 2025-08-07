@@ -493,11 +493,11 @@ void App::imgui_draw() {
   script_editor_window();
 
   // Handle Delete key press
-  if (ImGui::IsKeyPressed(ImGuiKey_Delete) && selected_node &&
-      selected_node->getParent()) {
-    selected_node->getParent()->removeChild(selected_node);
-    selected_node = nullptr; // Deselect the deleted node
-  }
+  // if (ImGui::IsKeyPressed(ImGuiKey_Delete) && selected_node &&
+  //     selected_node->getParent()) {
+  //   selected_node->getParent()->removeChild(selected_node);
+  //   selected_node = nullptr; // Deselect the deleted node
+  // }
 
   ImGui::Render();
   ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());

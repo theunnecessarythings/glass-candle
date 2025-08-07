@@ -24,8 +24,6 @@
 class Node;
 class ScriptManager;
 
-
-
 #ifdef __EMSCRIPTEN__
 static const char *FONT_DIR = "fonts";
 #else

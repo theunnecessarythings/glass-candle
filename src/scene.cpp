@@ -36,21 +36,7 @@ void Node::setScriptCode(const std::string &code) {
 chaiscript::Boxed_Value Node::getChaiProperty(const std::string &name) {
   for (const auto &prop : properties) {
     if (prop->label == name) {
-      if (Property<float> *p = dynamic_cast<Property<float> *>(prop.get())) {
-        return chaiscript::var(p->value);
-      } else if (Property<SkPoint> *p =
-                     dynamic_cast<Property<SkPoint> *>(prop.get())) {
-        return chaiscript::var(p->value);
-      } else if (Property<std::string> *p =
-                     dynamic_cast<Property<std::string> *>(prop.get())) {
-        return chaiscript::var(p->value);
-      } else if (Property<SkPaint> *p =
-                     dynamic_cast<Property<SkPaint> *>(prop.get())) {
-        return chaiscript::var(p->value);
-      } else if (Property<SkColor> *p =
-                     dynamic_cast<Property<SkColor> *>(prop.get())) {
-        return chaiscript::var(p->value);
-      }
+      return prop->getBoxedValue();
     }
   }
   throw std::runtime_error("Property not found or not exposed to ChaiScript: " +

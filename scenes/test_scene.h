@@ -78,6 +78,11 @@ public:
         10.0f,                           // High stroke width
         stroke_colors, 2);
     getRoot()->addChild(main_frame);
+    main_frame->setScriptCode("def update(node, dt) { \n"
+                              "   var rot = node.get(\"Rotation\");\n"
+                              "   rot += dt * 50.0f;\n"
+                              "   node.set(\"Rotation\", double(rot));\n"
+                              "}\n");
 
     SkPaint paint;
     // Example 1: Moving Circle

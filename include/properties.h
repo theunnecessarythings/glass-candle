@@ -12,7 +12,7 @@
 #include <chaiscript/chaiscript.hpp>
 
 namespace chaiscript {
-  class Boxed_Value;
+class Boxed_Value;
 }
 
 // Forward declaration
@@ -45,6 +45,7 @@ public:
   virtual ~PropertyBase() = default;
   virtual void drawUI() = 0;
   virtual void setChaiValue(chaiscript::Boxed_Value value) = 0;
+  virtual chaiscript::Boxed_Value getBoxedValue() = 0;
 };
 
 // Templated property class
@@ -59,10 +60,27 @@ public:
 
   void drawUI() override;
   void setChaiValue(chaiscript::Boxed_Value value) override {
-    this->value = chaiscript::boxed_cast<T>(value);
+    if constexpr (std::is_same_v<T, float> || std::is_same_v<T, int>) {
+      const auto &type_info = value.get_type_info();
+      if (type_info == chaiscript::user_type<double>()) {
+        this->value = static_cast<T>(chaiscript::boxed_cast<double>(value));
+      } else if (type_info == chaiscript::user_type<float>()) {
+        this->value = static_cast<T>(chaiscript::boxed_cast<float>(value));
+      } else if (type_info == chaiscript::user_type<int>()) {
+        this->value = static_cast<T>(chaiscript::boxed_cast<int>(value));
+      } else {
+        this->value = chaiscript::boxed_cast<T>(value);
+      }
+    } else {
+      this->value = chaiscript::boxed_cast<T>(value);
+    }
     if (setter) {
       setter(this->value);
     }
+  }
+
+  virtual chaiscript::Boxed_Value getBoxedValue() override {
+    return chaiscript::var(value);
   }
 };
 
@@ -89,7 +107,9 @@ template <typename T> void Property<T>::drawUI() {
     buffer[BUFFER_SIZE - 1] = '\0';
 
     // Use InputTextMultiline for script editing
-    if (ImGui::InputTextMultiline(label.c_str(), buffer, BUFFER_SIZE, ImVec2(-FLT_MIN, ImGui::GetTextLineHeight() * 16))) {
+    if (ImGui::InputTextMultiline(
+            label.c_str(), buffer, BUFFER_SIZE,
+            ImVec2(-FLT_MIN, ImGui::GetTextLineHeight() * 16))) {
       value = buffer; // Update the std::string value
       if (setter)
         setter(value);

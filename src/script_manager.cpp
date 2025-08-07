@@ -41,8 +41,19 @@ static void populate_chai_module(chaiscript::ModulePtr m) {
        {chaiscript::fun(
             [](Node &n) { return n.getProperty<std::string>("Script").value; }),
         "getScriptCode"},
-       {chaiscript::fun(&Node::getChaiProperty), "get"},
-       {chaiscript::fun(&Node::setChaiProperty), "set"}});
+       {chaiscript::fun<chaiscript::Boxed_Value (Node::*)(const std::string &)>(
+            &Node::getChaiProperty),
+        "get"},
+       {chaiscript::fun<void (Node::*)(const std::string &, chaiscript::Boxed_Value)>(
+            &Node::setChaiProperty),
+        "set"},
+       {chaiscript::fun<void (Node::*)(float, float)>(&Node::translate),
+        "translate"},
+       {chaiscript::fun<void (Node::*)(float, float, float)>(&Node::rotate),
+        "rotate"},
+       {chaiscript::fun<void (Node::*)(float, float, float, float)>(
+            &Node::scale),
+        "scale"}});
 }
 
 ScriptManager::ScriptManager() {
@@ -67,7 +78,8 @@ ScriptManager::ScriptManager() {
 void ScriptManager::registerScript(const std::string &id,
                                    const std::string &script_code) {
   std::string sanitized_id = id;
-  std::replace(sanitized_id.begin(), sanitized_id.end(), ' ', '_'); // Replace spaces with underscores
+  std::replace(sanitized_id.begin(), sanitized_id.end(), ' ',
+               '_'); // Replace spaces with underscores
 
   std::string renamed_script_code = script_code;
   // Replace "def update(" with "def update_<sanitized_id>("
@@ -91,10 +103,6 @@ void ScriptManager::rebuildEnvironment() {
     full_script_code += pair.second + "\n";
   }
 
-  std::cout << "--- Full Concatenated Script ---" << std::endl;
-  std::cout << full_script_code << std::endl;
-  std::cout << "--------------------------------" << std::endl;
-
   try {
     env.eval(full_script_code);
     std::cout << "Environment rebuilt successfully with all scripts."
@@ -109,23 +117,27 @@ void ScriptManager::executeNodeScriptUpdate(const std::string &node_id,
                                             std::shared_ptr<Node> node,
                                             float dt) {
   std::string sanitized_node_id = node_id;
-  std::replace(sanitized_node_id.begin(), sanitized_node_id.end(), ' ', '_'); // Replace spaces with underscores
+  std::replace(sanitized_node_id.begin(), sanitized_node_id.end(), ' ',
+               '_'); // Replace spaces with underscores
 
   try {
-    // Expose the current node to the script environment
     env.add(chaiscript::var(node), "node");
-
-    // Construct the unique function name
     std::string function_name = "update_" + sanitized_node_id;
 
-    // Call the unique update function for this node
-    env.eval(function_name + "(node, " + std::to_string(dt) + ");");
+    using UpdateFn = std::function<void(chaiscript::Boxed_Value &, double)>;
+    UpdateFn updateFn = env.eval<UpdateFn>(function_name);
+
+    chaiscript::Boxed_Value node_val = chaiscript::var(node);
+    updateFn(node_val, dt);
+
   } catch (const chaiscript::exception::eval_error &e) {
     std::cerr << "ChaiScript execution error for node '" << node_id
               << "': " << e.pretty_print() << std::endl;
   } catch (const chaiscript::exception::dispatch_error &e) {
-    // This catches errors if the function doesn't exist for a node
-    // std::cerr << "ChaiScript dispatch error for node '" << node_id << "': "
-    // << e.pretty_print() << std::endl;
+    std::cerr << "ChaiScript dispatch error for node '" << node_id
+              << "': " << e.what() << std::endl;
+  } catch (const std::exception &e) {
+    std::cerr << "Standard exception for node '" << node_id << "': " << e.what()
+              << std::endl;
   }
 }
