@@ -374,9 +374,9 @@ void PropertyEditor::drawPaintPropertiesUI(SkPaint &paint) {
 
 void App::draw_node_recursive(std::shared_ptr<Node> node, int node_id) {
   ImGui::PushID(node_id);
-  ImGuiTreeNodeFlags node_flags = ImGuiTreeNodeFlags_OpenOnArrow |
-                                  ImGuiTreeNodeFlags_OpenOnDoubleClick |
-                                  ImGuiTreeNodeFlags_SpanAvailWidth;
+  ImGuiTreeNodeFlags node_flags =
+      ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_OpenOnDoubleClick |
+      ImGuiTreeNodeFlags_SpanAvailWidth | ImGuiTreeNodeFlags_DefaultOpen;
 
   if (node->getChildren().empty()) {
     node_flags |= ImGuiTreeNodeFlags_Leaf;
@@ -491,13 +491,6 @@ void App::imgui_draw() {
   scenegraph_window();
   properties_window();
   script_editor_window();
-
-  // Handle Delete key press
-  // if (ImGui::IsKeyPressed(ImGuiKey_Delete) && selected_node &&
-  //     selected_node->getParent()) {
-  //   selected_node->getParent()->removeChild(selected_node);
-  //   selected_node = nullptr; // Deselect the deleted node
-  // }
 
   ImGui::Render();
   ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());

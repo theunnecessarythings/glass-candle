@@ -4,6 +4,7 @@
 #include <chaiscript/chaiscript.hpp>
 #include <map>
 #include <string>
+#include <memory>
 
 static void populate_chai_module(chaiscript::ModulePtr m);
 
@@ -18,8 +19,7 @@ public:
   void executeNodeScriptUpdate(const std::string &node_id, std::shared_ptr<Node> node, float dt);
 
 private:
-  chaiscript::ChaiScript env;
-  chaiscript::ChaiScript::State base_state;
+  std::unique_ptr<chaiscript::ChaiScript> env;
   chaiscript::ModulePtr base_module;
   std::map<std::string, std::string> scripts; // Stores RENAMED script codes by ID
 

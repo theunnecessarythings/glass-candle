@@ -44,7 +44,8 @@ static void populate_chai_module(chaiscript::ModulePtr m) {
        {chaiscript::fun<chaiscript::Boxed_Value (Node::*)(const std::string &)>(
             &Node::getChaiProperty),
         "get"},
-       {chaiscript::fun<void (Node::*)(const std::string &, chaiscript::Boxed_Value)>(
+       {chaiscript::fun<void (Node::*)(const std::string &,
+                                       chaiscript::Boxed_Value)>(
             &Node::setChaiProperty),
         "set"},
        {chaiscript::fun<void (Node::*)(float, float)>(&Node::translate),
@@ -56,7 +57,7 @@ static void populate_chai_module(chaiscript::ModulePtr m) {
         "scale"}});
 }
 
-ScriptManager::ScriptManager() {
+ScriptManager::ScriptManager() : env(new chaiscript::ChaiScript()) {
   base_module = chaiscript::ModulePtr(new chaiscript::Module());
   populate_chai_module(base_module);
 
@@ -71,23 +72,22 @@ ScriptManager::ScriptManager() {
 
   base_module->add(chaiscript::fun(&fmodf), "fmod");
 
-  env.add(base_module);
-  base_state = env.get_state();
+  env->add(base_module);
 }
 
 void ScriptManager::registerScript(const std::string &id,
                                    const std::string &script_code) {
   std::string sanitized_id = id;
-  std::replace(sanitized_id.begin(), sanitized_id.end(), ' ',
-               '_'); // Replace spaces with underscores
-
-  std::string renamed_script_code = script_code;
-  // Replace "def update(" with "def update_<sanitized_id>("
-  size_t pos = renamed_script_code.find("def update(");
+  std::replace(sanitized_id.begin(), sanitized_id.end(), ' ', '_');
+  std::string renamed_script_code =
+      "class Script_" + sanitized_id + " {\n" + script_code +
+      "\n}\n"
+      "var script_instance_" +
+      sanitized_id + " = Script_" + sanitized_id + "();\n";
+  size_t pos = renamed_script_code.find("def init(");
   if (pos != std::string::npos) {
-    renamed_script_code.replace(pos, 11, "def update_" + sanitized_id + "(");
+    renamed_script_code.replace(pos, 9, "def Script_" + sanitized_id + "(");
   }
-  // Ensure the script ends with a newline
   if (!renamed_script_code.empty() && renamed_script_code.back() != '\n') {
     renamed_script_code += '\n';
   }
@@ -96,15 +96,19 @@ void ScriptManager::registerScript(const std::string &id,
 }
 
 void ScriptManager::rebuildEnvironment() {
-  env.set_state(base_state);
+  env.reset(new chaiscript::ChaiScript());
+  env->add(base_module);
 
   std::string full_script_code;
   for (const auto &pair : scripts) {
     full_script_code += pair.second + "\n";
   }
 
+  std::cout << "Rebuilding ChaiScript environment with " << std::endl
+            << full_script_code << std::endl;
+
   try {
-    env.eval(full_script_code);
+    env->eval(full_script_code);
     std::cout << "Environment rebuilt successfully with all scripts."
               << std::endl;
   } catch (const chaiscript::exception::eval_error &e) {
@@ -117,18 +121,13 @@ void ScriptManager::executeNodeScriptUpdate(const std::string &node_id,
                                             std::shared_ptr<Node> node,
                                             float dt) {
   std::string sanitized_node_id = node_id;
-  std::replace(sanitized_node_id.begin(), sanitized_node_id.end(), ' ',
-               '_'); // Replace spaces with underscores
+  std::replace(sanitized_node_id.begin(), sanitized_node_id.end(), ' ', '_');
 
   try {
-    env.add(chaiscript::var(node), "node");
-    std::string function_name = "update_" + sanitized_node_id;
-
-    using UpdateFn = std::function<void(chaiscript::Boxed_Value &, double)>;
-    UpdateFn updateFn = env.eval<UpdateFn>(function_name);
-
-    chaiscript::Boxed_Value node_val = chaiscript::var(node);
-    updateFn(node_val, dt);
+    env->add(chaiscript::var(node), "node");
+    std::string script_call = "script_instance_" + sanitized_node_id +
+                              ".update(node, " + std::to_string(dt) + ")";
+    env->eval(script_call);
 
   } catch (const chaiscript::exception::eval_error &e) {
     std::cerr << "ChaiScript execution error for node '" << node_id
