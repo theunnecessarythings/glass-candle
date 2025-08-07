@@ -50,7 +50,7 @@ struct App {
 
   void init();
   void create_skia_surface();
-  void run(ScriptManager &scriptManager);
+  void run();
   void resize_canvas();
 
   ~App() {
@@ -84,6 +84,9 @@ private:
 
   static void setup_style();
 };
+
+static App app;
+static ScriptManager scriptManager;
 
 namespace PropertyEditor {
 bool EditFloat(const char *label, float *v, float v_speed, float v_min,

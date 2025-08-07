@@ -11,6 +11,7 @@
 #include "include/core/SkTypeface.h"
 #include "include/ports/SkFontMgr_directory.h"
 
+#include <chaiscript/chaiscript.hpp>
 #include <iomanip>
 #include <list>
 #include <memory>
@@ -22,6 +23,8 @@
 
 class Node;
 class ScriptManager;
+
+
 
 #ifdef __EMSCRIPTEN__
 static const char *FONT_DIR = "fonts";
@@ -91,7 +94,6 @@ public:
     addProperty<float>("Rotation", 0.0f, [this](float r) { rotate(r); });
     addProperty<SkPoint>("Scale", SkPoint::Make(1, 1),
                          [this](const SkPoint &s) { scale(s.x(), s.y()); });
-    
   }
   virtual ~Node() = default;
 
@@ -110,7 +112,7 @@ public:
    * @brief Updates node logic and animations.
    * @param dt The time delta since the last frame.
    */
-  virtual void update(float dt, ScriptManager &scriptManager);
+  virtual void update(float dt);
 
   /**
    * @brief The render pass. Draws the node. Culling is now handled by the Scene
@@ -147,8 +149,8 @@ public:
   }
   SkPoint getLocalScale() const { return getProperty<SkPoint>("Scale").value; }
 
-  chaiscript::Boxed_Value getChaiProperty(const std::string& name);
-  void setChaiProperty(const std::string& name, chaiscript::Boxed_Value value);
+  chaiscript::Boxed_Value getChaiProperty(const std::string &name);
+  void setChaiProperty(const std::string &name, chaiscript::Boxed_Value value);
 
   virtual void drawPropertiesUI() {
     for (const auto &prop : properties) {
@@ -237,7 +239,7 @@ public:
    * @brief Updates the scene's state, including animations and logic.
    * @param dt The time delta since the last frame.
    */
-  virtual void update(float dt, ScriptManager &scriptManager);
+  virtual void update(float dt);
 
   float getSceneDuration() const { return scene_duration; }
   void setSceneDuration(float duration) { scene_duration = duration; }
@@ -264,7 +266,7 @@ public:
   void next_scene();
   void previous_scene();
   Scene &get_current_scene();
-  void update(float delta_time, ScriptManager &scriptManager);
+  void update(float delta_time);
   float get_total_time() const;
   float get_current_scene_time() const;
   size_t get_scene_count() const;

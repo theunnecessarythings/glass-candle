@@ -6,12 +6,7 @@
 #include <emscripten.h>
 #endif
 
-App app;
-ScriptManager scriptManager;
-
-void main_loop_wrapper() {
-  app.run(scriptManager);
-}
+void main_loop_wrapper() { app.run(); }
 
 int main(void) {
   app.init();
@@ -20,7 +15,7 @@ int main(void) {
   emscripten_set_main_loop(main_loop_wrapper, 0, 1);
 #else
   while (!glfwWindowShouldClose(app.state.window)) {
-    app.run(scriptManager);
+    app.run();
   }
   glfwTerminate();
 #endif

@@ -83,25 +83,16 @@ public:
     // Example 1: Moving Circle
     auto moving_circle = std::make_shared<CircleNode>(
         "Moving Circle", SkPoint::Make(100, 100), 50, paint);
-    moving_circle->setScriptCode(
-        "node.set(\"Position\", SkPoint(node.get(\"Position\").x + 1.0f, "
-        "node.get(\"Position\").y));");
     main_frame->addChild(moving_circle);
 
     // Example 2: Resizing Circle
     auto resizing_circle = std::make_shared<CircleNode>(
         "Resizing Circle", SkPoint::Make(300, 100), 30, paint);
-    resizing_circle->setScriptCode(
-        "node.set(\"Radius\", fmod(node.get(\"Radius\") + 0.5f, 100.0f) + "
-        "10.0f);");
     main_frame->addChild(resizing_circle);
 
     // Example 3: Color Changing Rectangle
     auto color_rect = std::make_shared<RectangleNode>(
         "Color Rect", SkRect::MakeXYWH(100, 300, 80, 80), paint);
-    color_rect->setScriptCode("node.set(\"Paint\", SkPaint(SkColor(255, "
-                              "fmod(SkColorGetR(node.get(\"Paint\").color) + "
-                              "5.0f, 256.0f), 0, 255)));");
     main_frame->addChild(color_rect);
 
     // Example 4: Text Changing Node
@@ -110,9 +101,6 @@ public:
     auto text_node =
         std::make_shared<TextNode>("Dynamic Text", "Hello", font, paint);
     text_node->setPosition(300, 300);
-    text_node->setScriptCode(
-        "if (node.get(\"Text\") == \"Hello\") { node.set(\"Text\", \"World\"); "
-        "} else { node.set(\"Text\", \"Hello\"); }");
     main_frame->addChild(text_node);
   }
 

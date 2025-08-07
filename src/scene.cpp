@@ -1,4 +1,5 @@
 #include "scene.h"
+#include "app.h"
 #include "script_manager.h"
 #include <chaiscript/chaiscript.hpp>
 
@@ -29,6 +30,7 @@ Scene &Timeline::get_current_scene() { return *scenes[current_scene]; }
 void Node::setScriptCode(const std::string &code) {
   script_code = code;
   markDirty();
+  scriptManager.registerScript(name, script_code);
 }
 
 chaiscript::Boxed_Value Node::getChaiProperty(const std::string &name) {
@@ -66,13 +68,12 @@ void Node::setChaiProperty(const std::string &name,
   throw std::runtime_error("Property not found: " + name);
 }
 
-void Node::update(float dt, ScriptManager &scriptManager) {
+void Node::update(float dt) {
   if (!script_code.empty()) {
-    scriptManager.exposeNode(shared_from_this());
-    scriptManager.eval(script_code);
+    scriptManager.executeNodeScriptUpdate(name, shared_from_this(), dt);
   }
   for (const auto &child : children) {
-    child->update(dt, scriptManager);
+    child->update(dt);
   }
 }
 
@@ -307,18 +308,18 @@ void Scene::render(SkCanvas *canvas) {
   // surface->flushAndSubmit();
 }
 
-void Scene::update(float dt, ScriptManager &scriptManager) {
+void Scene::update(float dt) {
   // Default implementation: update all nodes recursively
-  root->update(dt, scriptManager);
+  root->update(dt);
 }
 
-void Timeline::update(float dt, ScriptManager &scriptManager) {
+void Timeline::update(float dt) {
   if (scenes.empty())
     return;
 
   current_time += dt;
   total_time += dt;
-  scenes[current_scene]->update(dt, scriptManager);
+  scenes[current_scene]->update(dt);
   if (current_time >= scenes[current_scene]->getSceneDuration()) {
     current_time = 0.0f;
     next_scene();

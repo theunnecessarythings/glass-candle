@@ -167,7 +167,7 @@ void App::init() {
 #endif
 }
 
-void App::run(ScriptManager &scriptManager) {
+void App::run() {
   if (glfwWindowShouldClose(state.window)) {
 #ifdef __EMSCRIPTEN__
     emscripten_cancel_main_loop();
@@ -195,7 +195,7 @@ void App::run(ScriptManager &scriptManager) {
   float delta_time = static_cast<float>(current_time - last_time);
   last_time = current_time;
 
-  timeline.update(delta_time, scriptManager);
+  timeline.update(delta_time);
   skia_draw();
   imgui_draw();
 
@@ -462,14 +462,15 @@ void App::properties_window() {
 }
 
 void App::script_editor_window() {
-  editor->Render("Script Editor");
   if (selected_node) {
+    editor->Render("Script Editor");
     if (selected_node != previous_selected_node) {
       editor->SetText(selected_node->getScriptCode());
       previous_selected_node = selected_node;
     }
     if (editor->IsTextChanged()) {
       selected_node->setScriptCode(editor->GetText());
+      editor->ClearTextChangedFlag();
     }
   } else {
     if (previous_selected_node) {
