@@ -526,6 +526,9 @@ void App::script_editor_window() {
     }
 
     editor->Render("Script Editor");
+    if (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && !ImGui::IsAnyItemActive() && !ImGui::IsMouseClicked(0)) {
+        ImGui::SetKeyboardFocusHere(-1);
+    }
     if (selected_node != previous_selected_node) {
       editor->SetText(selected_node->getScriptCode());
       previous_selected_node = selected_node;

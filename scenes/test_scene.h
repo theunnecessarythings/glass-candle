@@ -86,6 +86,7 @@ public:
                               "}\n");
 
     SkPaint paint;
+    paint.setColor(SK_ColorWHITE);
     // Example 1: Moving Circle
     auto moving_circle = std::make_shared<CircleNode>(
         "Moving Circle", SkPoint::Make(100, 100), 50, paint);

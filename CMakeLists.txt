@@ -48,6 +48,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Emscripten")
         vendor/chaiscript/include
         vendor/ImGuiColorTextEdit/vendor/regex/include
         vendor/ImGuiFileDialog
+        vendor/ChaiScript_Extras/include
     )
 
     # --- Set Emscripten-specific Linker Flags ---
@@ -90,6 +91,7 @@ else()
         vendor/chaiscript/include
         vendor/ImGuiColorTextEdit/vendor/regex/include
         vendor/ImGuiFileDialog
+        vendor/ChaiScript_Extras/include
     )
 
     # --- Link against native libraries ---

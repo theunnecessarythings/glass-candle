@@ -1,10 +1,12 @@
 #include "script_manager.h"
 #include "app.h"
+#include "chaiscript/extras/math.hpp"
+#include "chaiscript/extras/string_methods.hpp"
 #include "include/core/SkColor.h"
 #include "include/core/SkPoint.h"
 #include <chaiscript/utility/utility.hpp>
 
-static void populate_chai_module(chaiscript::ModulePtr m) {
+void populate_chai_module(chaiscript::ModulePtr m) {
   chaiscript::utility::add_class<SkPoint>(
       *m, "SkPoint",
       {chaiscript::fun([](float x, float y) { return SkPoint::Make(x, y); })},
@@ -57,7 +59,9 @@ static void populate_chai_module(chaiscript::ModulePtr m) {
         "scale"}});
 }
 
-ScriptManager::ScriptManager() : env(new chaiscript::ChaiScript()) {
+ScriptManager::ScriptManager() : env(new chaiscript::ChaiScript()),
+                                 mathlib(chaiscript::extras::math::bootstrap()),
+                                 stringmethods(chaiscript::extras::string_methods::bootstrap()) {
   base_module = chaiscript::ModulePtr(new chaiscript::Module());
   populate_chai_module(base_module);
 
@@ -70,8 +74,8 @@ ScriptManager::ScriptManager() : env(new chaiscript::ChaiScript()) {
   base_module->add(chaiscript::fun([](SkColor c) { return SkColorGetB(c); }),
                    "SkColorGetB");
 
-  base_module->add(chaiscript::fun(&fmodf), "fmod");
-
+  env->add(mathlib);
+  env->add(stringmethods);
   env->add(base_module);
 }
 
@@ -98,6 +102,8 @@ void ScriptManager::registerScript(const std::string &id,
 void ScriptManager::rebuildEnvironment() {
   env.reset(new chaiscript::ChaiScript());
   env->add(base_module);
+  env->add(mathlib);
+  env->add(stringmethods);
 
   std::string full_script_code;
   for (const auto &pair : scripts) {

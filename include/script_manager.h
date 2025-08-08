@@ -3,10 +3,10 @@
 #include "scene.h"
 #include <chaiscript/chaiscript.hpp>
 #include <map>
-#include <string>
 #include <memory>
+#include <string>
 
-static void populate_chai_module(chaiscript::ModulePtr m);
+void populate_chai_module(chaiscript::ModulePtr m);
 
 class ScriptManager {
 public:
@@ -16,12 +16,17 @@ public:
   void registerScript(const std::string &id, const std::string &script_code);
 
   // Executes the update function for a specific node's script
-  void executeNodeScriptUpdate(const std::string &node_id, std::shared_ptr<Node> node, float dt);
+  void executeNodeScriptUpdate(const std::string &node_id,
+                               std::shared_ptr<Node> node, float dt);
 
 private:
   std::unique_ptr<chaiscript::ChaiScript> env;
   chaiscript::ModulePtr base_module;
-  std::map<std::string, std::string> scripts; // Stores RENAMED script codes by ID
+  std::map<std::string, std::string>
+      scripts; // Stores RENAMED script codes by ID
+
+  chaiscript::ModulePtr mathlib;
+  chaiscript::ModulePtr stringmethods;
 
   // Rebuilds the entire ChaiScript environment from all stored scripts
   void rebuildEnvironment();
