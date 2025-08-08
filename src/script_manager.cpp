@@ -59,9 +59,10 @@ void populate_chai_module(chaiscript::ModulePtr m) {
         "scale"}});
 }
 
-ScriptManager::ScriptManager() : env(new chaiscript::ChaiScript()),
-                                 mathlib(chaiscript::extras::math::bootstrap()),
-                                 stringmethods(chaiscript::extras::string_methods::bootstrap()) {
+ScriptManager::ScriptManager()
+    : env(new chaiscript::ChaiScript()),
+      mathlib(chaiscript::extras::math::bootstrap()),
+      stringmethods(chaiscript::extras::string_methods::bootstrap()) {
   base_module = chaiscript::ModulePtr(new chaiscript::Module());
   populate_chai_module(base_module);
 
@@ -79,13 +80,22 @@ ScriptManager::ScriptManager() : env(new chaiscript::ChaiScript()),
   env->add(base_module);
 }
 
+void ScriptManager::update() {
+  if (rebuild_requested &&
+      std::chrono::steady_clock::now() - last_script_change_time >
+          debounce_duration) {
+    rebuildEnvironment();
+    rebuild_requested = false;
+  }
+}
+
 void ScriptManager::registerScript(const std::string &id,
                                    const std::string &script_code) {
   std::string sanitized_id = id;
   std::replace(sanitized_id.begin(), sanitized_id.end(), ' ', '_');
   std::string renamed_script_code =
       "class Script_" + sanitized_id + " {\n" + script_code +
-      "\n}\n"
+      "\n}"
       "var script_instance_" +
       sanitized_id + " = Script_" + sanitized_id + "();\n";
   size_t pos = renamed_script_code.find("def init(");
@@ -96,7 +106,8 @@ void ScriptManager::registerScript(const std::string &id,
     renamed_script_code += '\n';
   }
   scripts[id] = renamed_script_code;
-  rebuildEnvironment();
+  rebuild_requested = true;
+  last_script_change_time = std::chrono::steady_clock::now();
 }
 
 void ScriptManager::rebuildEnvironment() {

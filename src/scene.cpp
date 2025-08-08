@@ -27,7 +27,7 @@ void Timeline::previous_scene() {
 
 Scene &Timeline::get_current_scene() { return *scenes[current_scene]; }
 
-void Node::setScriptCode(const std::string &code) {
+void Node::setScriptCode(const std::string &code, ScriptManager &scriptManager) {
   script_code = code;
   markDirty();
   scriptManager.registerScript(name, script_code);
@@ -54,12 +54,12 @@ void Node::setChaiProperty(const std::string &name,
   throw std::runtime_error("Property not found: " + name);
 }
 
-void Node::update(float dt) {
+void Node::update(float dt, ScriptManager &scriptManager) {
   if (!script_code.empty()) {
     scriptManager.executeNodeScriptUpdate(name, shared_from_this(), dt);
   }
   for (const auto &child : children) {
-    child->update(dt);
+    child->update(dt, scriptManager);
   }
 }
 
@@ -294,18 +294,18 @@ void Scene::render(SkCanvas *canvas) {
   // surface->flushAndSubmit();
 }
 
-void Scene::update(float dt) {
+void Scene::update(float dt, ScriptManager &scriptManager) {
   // Default implementation: update all nodes recursively
-  root->update(dt);
+  root->update(dt, scriptManager);
 }
 
-void Timeline::update(float dt) {
+void Timeline::update(float dt, ScriptManager &scriptManager) {
   if (scenes.empty())
     return;
 
   current_time += dt;
   total_time += dt;
-  scenes[current_scene]->update(dt);
+  scenes[current_scene]->update(dt, scriptManager);
   if (current_time >= scenes[current_scene]->getSceneDuration()) {
     current_time = 0.0f;
     next_scene();

@@ -46,6 +46,7 @@ struct App {
   std::shared_ptr<Node> previous_selected_node;
 
   std::unique_ptr<TextEditor> editor;
+  ScriptManager script_manager;
 
   App() {};
 
@@ -87,7 +88,6 @@ private:
 };
 
 static App app;
-static ScriptManager scriptManager;
 
 namespace PropertyEditor {
 bool EditFloat(const char *label, float *v, float v_speed, float v_min,

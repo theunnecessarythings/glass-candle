@@ -5,12 +5,16 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <chrono>
+#include <atomic>
 
 void populate_chai_module(chaiscript::ModulePtr m);
 
 class ScriptManager {
 public:
   ScriptManager();
+
+  void update();
 
   // Registers or updates a script associated with an ID (e.g., node name)
   void registerScript(const std::string &id, const std::string &script_code);
@@ -30,4 +34,8 @@ private:
 
   // Rebuilds the entire ChaiScript environment from all stored scripts
   void rebuildEnvironment();
+
+  std::atomic<bool> rebuild_requested{false};
+  std::chrono::steady_clock::time_point last_script_change_time;
+  const std::chrono::milliseconds debounce_duration{500};
 };

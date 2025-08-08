@@ -143,8 +143,10 @@ void App::glfw_init() {
 }
 
 void App::create_timeline() {
-  auto scene = std::make_unique<TestScene2>(SkRect::MakeLTRB(0, 0, 800, 600));
-  auto scene2 = std::make_unique<TestScene>(SkRect::MakeLTRB(0, 0, 800, 600));
+  auto scene = std::make_unique<TestScene2>(SkRect::MakeLTRB(0, 0, 800, 600),
+                                            script_manager);
+  auto scene2 = std::make_unique<TestScene>(SkRect::MakeLTRB(0, 0, 800, 600),
+                                            script_manager);
   timeline.add_scene(std::move(scene));
   // timeline.add_scene(std::move(scene2));
 }
@@ -198,7 +200,8 @@ void App::run() {
   float delta_time = static_cast<float>(current_time - last_time);
   last_time = current_time;
 
-  timeline.update(delta_time);
+  script_manager.update();
+  timeline.update(delta_time, script_manager);
   skia_draw();
   imgui_draw();
 
@@ -488,7 +491,7 @@ void App::script_editor_window() {
           std::string content((std::istreambuf_iterator<char>(file)),
                               std::istreambuf_iterator<char>());
           editor->SetText(content);
-          selected_node->setScriptCode(content);
+          selected_node->setScriptCode(content, script_manager);
         } else {
           std::cerr << "Error: Could not open file " << filePathName
                     << std::endl;
@@ -516,7 +519,7 @@ void App::script_editor_window() {
         if (file) {
           file << editor->GetText();
           file.close();
-          selected_node->setScriptCode(editor->GetText());
+          selected_node->setScriptCode(editor->GetText(), script_manager);
         } else {
           std::cerr << "Error: Could not save file " << filePathName
                     << std::endl;
@@ -535,7 +538,7 @@ void App::script_editor_window() {
       previous_selected_node = selected_node;
     }
     if (editor->IsTextChanged()) {
-      selected_node->setScriptCode(editor->GetText());
+      selected_node->setScriptCode(editor->GetText(), script_manager);
       editor->ClearTextChangedFlag();
     }
     ImGui::End();

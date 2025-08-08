@@ -110,7 +110,7 @@ public:
    * @brief Updates node logic and animations.
    * @param dt The time delta since the last frame.
    */
-  virtual void update(float dt);
+  virtual void update(float dt, ScriptManager &scriptManager);
 
   /**
    * @brief The render pass. Draws the node. Culling is now handled by the Scene
@@ -126,7 +126,7 @@ public:
 
   void scale(float sx, float sy, float px = 0.0f, float py = 0.0f);
 
-  void setScriptCode(const std::string &code);
+  void setScriptCode(const std::string &code, ScriptManager &scriptManager);
   const std::string &getScriptCode() const { return script_code; }
 
   const std::string &getName() const { return name; }
@@ -212,8 +212,9 @@ protected:
  */
 class Scene {
 public:
-  Scene(const SkRect &world_bounds)
-      : quadtree(std::make_unique<Quadtree>(0, world_bounds)) {
+  Scene(const SkRect &world_bounds, ScriptManager &scriptManager)
+      : quadtree(std::make_unique<Quadtree>(0, world_bounds)),
+        scriptManager(scriptManager) {
     class RootNode : public Node {
     public:
       RootNode() : Node("Root") {}
@@ -237,7 +238,7 @@ public:
    * @brief Updates the scene's state, including animations and logic.
    * @param dt The time delta since the last frame.
    */
-  virtual void update(float dt);
+  virtual void update(float dt, ScriptManager &scriptManager);
 
   float getSceneDuration() const { return scene_duration; }
   void setSceneDuration(float duration) { scene_duration = duration; }
@@ -247,6 +248,7 @@ private:
   std::shared_ptr<Node> root;
   std::unique_ptr<Quadtree> quadtree;
   float scene_duration = 3.0f;
+  ScriptManager &scriptManager;
 
   inline static sk_sp<SkFontMgr> fontMgr =
       SkFontMgr_New_Custom_Directory(FONT_DIR);
@@ -264,7 +266,7 @@ public:
   void next_scene();
   void previous_scene();
   Scene &get_current_scene();
-  void update(float delta_time);
+  void update(float delta_time, ScriptManager &scriptManager);
   float get_total_time() const;
   float get_current_scene_time() const;
   size_t get_scene_count() const;

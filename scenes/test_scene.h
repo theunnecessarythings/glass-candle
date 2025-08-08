@@ -8,7 +8,8 @@
 
 class TestScene : public Scene {
 public:
-  TestScene(const SkRect &world_bounds) : Scene(world_bounds) {
+  TestScene(const SkRect &world_bounds, ScriptManager &scriptManager)
+      : Scene(world_bounds, scriptManager) {
     // Background Grid
     SkPaint grid_paint;
     grid_paint.setColor(SkColorSetARGB(50, 100, 100, 100));
@@ -69,7 +70,8 @@ public:
 
 class TestScene2 : public Scene {
 public:
-  TestScene2(const SkRect &world_bounds) : Scene(world_bounds) {
+  TestScene2(const SkRect &world_bounds, ScriptManager &scriptManager)
+      : Scene(world_bounds, scriptManager) {
     SkColor stroke_colors[] = {SK_ColorMAGENTA, SK_ColorYELLOW};
 
     auto main_frame = std::make_shared<FrameNode>(
@@ -83,7 +85,8 @@ public:
                               "   var rot = node.get(\"Rotation\");\n"
                               "   rot += dt * 50.0f;\n"
                               "   node.set(\"Rotation\", double(rot));\n"
-                              "}\n");
+                              "}\n",
+                              scriptManager);
 
     SkPaint paint;
     paint.setColor(SK_ColorWHITE);
