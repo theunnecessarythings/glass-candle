@@ -25,6 +25,7 @@
 #include "include/gpu/ganesh/gl/GrGLInterface.h"
 #include "include/gpu/ganesh/gl/GrGLTypes.h"
 
+#include "ImGuiFileDialog.h"
 #include "TextEditor.h"
 #include <iostream>
 

@@ -1,0 +1,7 @@
+def init() {
+
+}
+
+def update(node, dt) {
+    node.set("Rotation", node.get("Rotation") + dt * 20.0);
+}

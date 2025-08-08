@@ -1,0 +1,6 @@
+def init() {}
+def update(node, dt) { 
+   var rot = node.get("Rotation");
+   rot += dt * 50.0f;
+   node.set("Rotation", double(rot));
+}

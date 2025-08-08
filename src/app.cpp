@@ -4,6 +4,9 @@
 
 #include "test_scene.h"
 
+#define FONT_AWESOME_ICON_FOLDER "\uf07b"
+#define FONT_AWESOME_ICON_SAVE "\uf0c7"
+
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
 #include <emscripten/html5.h>
@@ -463,6 +466,65 @@ void App::properties_window() {
 
 void App::script_editor_window() {
   if (selected_node) {
+    ImGui::Begin("Script Editor");
+    // Load Button
+    if (ImGui::Button(FONT_AWESOME_ICON_FOLDER
+                      " Load Script")) { // Placeholder for icon
+      IGFD::FileDialogConfig config;
+      config.path = ".";
+      ImGuiFileDialog::Instance()->OpenDialog("ChooseFileDlgKey", "Choose File",
+                                              ".chai", config);
+    }
+    // Set initial size for the file dialog
+    if (ImGuiFileDialog::Instance()->Display("ChooseFileDlgKey",
+                                             ImGuiWindowFlags_NoCollapse,
+                                             ImVec2(800, 600))) {
+      if (ImGuiFileDialog::Instance()->IsOk()) { // action if OK
+        std::string filePathName =
+            ImGuiFileDialog::Instance()->GetFilePathName();
+        std::string filePath = ImGuiFileDialog::Instance()->GetCurrentPath();
+        std::ifstream file(filePathName);
+        if (file) {
+          std::string content((std::istreambuf_iterator<char>(file)),
+                              std::istreambuf_iterator<char>());
+          editor->SetText(content);
+          selected_node->setScriptCode(content);
+        } else {
+          std::cerr << "Error: Could not open file " << filePathName
+                    << std::endl;
+        }
+      }
+      ImGuiFileDialog::Instance()->Close();
+    }
+
+    ImGui::SameLine();
+    // Save Button
+    if (ImGui::Button(FONT_AWESOME_ICON_SAVE
+                      " Save Script")) { // Placeholder for icon
+      IGFD::FileDialogConfig config;
+      config.path = ".";
+      ImGuiFileDialog::Instance()->OpenDialog("SaveFileDlgKey", "Save File",
+                                              ".chai", config);
+    }
+    // Set initial size for the file dialog
+    if (ImGuiFileDialog::Instance()->Display(
+            "SaveFileDlgKey", ImGuiWindowFlags_NoCollapse, ImVec2(800, 600))) {
+      if (ImGuiFileDialog::Instance()->IsOk()) { // action if OK
+        std::string filePathName =
+            ImGuiFileDialog::Instance()->GetFilePathName();
+        std::ofstream file(filePathName);
+        if (file) {
+          file << editor->GetText();
+          file.close();
+          selected_node->setScriptCode(editor->GetText());
+        } else {
+          std::cerr << "Error: Could not save file " << filePathName
+                    << std::endl;
+        }
+      }
+      ImGuiFileDialog::Instance()->Close();
+    }
+
     editor->Render("Script Editor");
     if (selected_node != previous_selected_node) {
       editor->SetText(selected_node->getScriptCode());
@@ -472,6 +534,7 @@ void App::script_editor_window() {
       selected_node->setScriptCode(editor->GetText());
       editor->ClearTextChangedFlag();
     }
+    ImGui::End();
   } else {
     if (previous_selected_node) {
       editor->SetText(""); // Clear editor if no node is selected
@@ -553,11 +616,22 @@ DockSpace     ID=0x810865DE Window=0xCCA0B85B Pos=6,6 Size=945,996 Split=X
   auto font_path =
       "../fonts/UbuntuMono-R.ttf"; // You might need to acquire this font
 #endif
+  // Load default font
   io.FontDefault = io.Fonts->AddFontFromFileTTF(font_path, 18.0f);
   if (!io.FontDefault) {
     std::cerr << "Error: Could not load font file: " << font_path << std::endl;
     exit(1);
   }
+
+  // Merge Font Awesome into the default font
+  static const ImWchar icons_ranges[] = {0xf000, 0xf5ff,
+                                         0}; // Range for Font Awesome 5 Free
+  ImFontConfig icons_config;
+  icons_config.MergeMode = true;
+  icons_config.PixelSnapH = true;
+  io.Fonts->AddFontFromFileTTF(
+      "../vendor/fontawesome/webfonts/fa-solid-900.ttf", 18.0f, &icons_config,
+      icons_ranges);
 
   style.Alpha = 1.0f;
   style.DisabledAlpha = 1.0f;

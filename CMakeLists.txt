@@ -9,15 +9,17 @@ set(SOURCE_FILES
     src/app.cpp
     src/scene.cpp
     src/script_manager.cpp
-    imgui/imgui.cpp
-    imgui/imgui_draw.cpp
-    imgui/imgui_tables.cpp
-    imgui/imgui_widgets.cpp
-    imgui/imgui_demo.cpp
-    imgui/backends/imgui_impl_opengl3.cpp
-    imgui/backends/imgui_impl_glfw.cpp
-    ImGuiColorTextEdit/TextEditor.cpp
-    ImGuiColorTextEdit/LanguageDefinitions.cpp
+
+    vendor/imgui/imgui.cpp
+    vendor/imgui/imgui_draw.cpp
+    vendor/imgui/imgui_tables.cpp
+    vendor/imgui/imgui_widgets.cpp
+    vendor/imgui/imgui_demo.cpp
+    vendor/imgui/backends/imgui_impl_opengl3.cpp
+    vendor/imgui/backends/imgui_impl_glfw.cpp
+    vendor/ImGuiFileDialog/ImGuiFileDialog.cpp
+    vendor/ImGuiColorTextEdit/TextEditor.cpp
+    vendor/ImGuiColorTextEdit/LanguageDefinitions.cpp
 )
 
 set(SKIA_DIR "/home/sreeraj/ubuntu/Documents/skia")
@@ -37,13 +39,15 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Emscripten")
     )
    
     target_include_directories(glass_candle PUBLIC
-        imgui
         ${SKIA_DIR} 
         include
         scenes
-        ImGuiColorTextEdit
-        ImGuiColorTextEdit/vendor/regex/include
-        chaiscript/include
+
+        vendor/imgui
+        vendor/ImGuiColorTextEdit
+        vendor/chaiscript/include
+        vendor/ImGuiColorTextEdit/vendor/regex/include
+        vendor/ImGuiFileDialog
     )
 
     # --- Set Emscripten-specific Linker Flags ---
@@ -76,14 +80,16 @@ else()
     pkg_check_modules(FONTCONFIG REQUIRED fontconfig)
 
     target_include_directories(glass_candle PUBLIC
-        imgui
         ${SKIA_DIR} 
         include
         scenes
         ${FONTCONFIG_INCLUDE_DIRS}
-        ImGuiColorTextEdit
-        chaiscript/include
-        ImGuiColorTextEdit/vendor/regex/include
+
+        vendor/imgui
+        vendor/ImGuiColorTextEdit
+        vendor/chaiscript/include
+        vendor/ImGuiColorTextEdit/vendor/regex/include
+        vendor/ImGuiFileDialog
     )
 
     # --- Link against native libraries ---
