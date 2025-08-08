@@ -57,7 +57,8 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Emscripten")
     set(EM_FLAGS "${EM_FLAGS} -s USE_ZLIB=1 -s USE_FREETYPE=1 -s USE_LIBPNG=1")
     set(EM_FLAGS "${EM_FLAGS} --shell-file ${CMAKE_SOURCE_DIR}/shell.html")
     # set font path for Emscripten
-    set(EM_FLAGS "${EM_FLAGS} --embed-file ../fonts@/fonts")
+    set(EM_FLAGS "${EM_FLAGS} --embed-file ${CMAKE_SOURCE_DIR}/fonts@/assets/fonts")
+    set(EM_FLAGS "${EM_FLAGS} --embed-file ${CMAKE_SOURCE_DIR}/vendor/fontawesome/webfonts@/assets/fonts/fontawesome")
 
     target_link_libraries(glass_candle
         ${SKIA_DIR}/out/Wasm/libsksg.a 
@@ -119,5 +120,17 @@ else()
 
     set_target_properties(glass_candle PROPERTIES CXX_FLAGS "-g -fno-PIE")
     set_target_properties(glass_candle PROPERTIES LINK_FLAGS "-no-pie")
+
+    # Copy fonts to the build directory for native builds
+    add_custom_command(TARGET glass_candle POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${CMAKE_SOURCE_DIR}/fonts"
+        "$<TARGET_FILE_DIR:glass_candle>/fonts"
+    )
+    add_custom_command(TARGET glass_candle POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${CMAKE_SOURCE_DIR}/vendor/fontawesome/webfonts"
+        "$<TARGET_FILE_DIR:glass_candle>/fonts/fontawesome"
+    )
 
 endif()

@@ -526,8 +526,9 @@ void App::script_editor_window() {
     }
 
     editor->Render("Script Editor");
-    if (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && !ImGui::IsAnyItemActive() && !ImGui::IsMouseClicked(0)) {
-        ImGui::SetKeyboardFocusHere(-1);
+    if (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) &&
+        !ImGui::IsAnyItemActive() && !ImGui::IsMouseClicked(0)) {
+      ImGui::SetKeyboardFocusHere(-1);
     }
     if (selected_node != previous_selected_node) {
       editor->SetText(selected_node->getScriptCode());
@@ -614,10 +615,9 @@ DockSpace     ID=0x810865DE Window=0xCCA0B85B Pos=6,6 Size=945,996 Split=X
   ImGuiStyle &style = ImGui::GetStyle();
   ImGuiIO &io = ImGui::GetIO();
 #ifdef __EMSCRIPTEN__
-  auto font_path = "fonts/UbuntuMono-R.ttf";
+  auto font_path = "/assets/fonts/UbuntuMono-R.ttf";
 #else
-  auto font_path =
-      "../fonts/UbuntuMono-R.ttf"; // You might need to acquire this font
+  auto font_path = "fonts/UbuntuMono-R.ttf";
 #endif
   // Load default font
   io.FontDefault = io.Fonts->AddFontFromFileTTF(font_path, 18.0f);
@@ -632,9 +632,13 @@ DockSpace     ID=0x810865DE Window=0xCCA0B85B Pos=6,6 Size=945,996 Split=X
   ImFontConfig icons_config;
   icons_config.MergeMode = true;
   icons_config.PixelSnapH = true;
-  io.Fonts->AddFontFromFileTTF(
-      "../vendor/fontawesome/webfonts/fa-solid-900.ttf", 18.0f, &icons_config,
-      icons_ranges);
+#ifdef __EMSCRIPTEN__
+  io.Fonts->AddFontFromFileTTF("/assets/fonts/fontawesome/fa-solid-900.ttf",
+                               18.0f, &icons_config, icons_ranges);
+#else
+  io.Fonts->AddFontFromFileTTF("fonts/fontawesome/fa-solid-900.ttf", 18.0f,
+                               &icons_config, icons_ranges);
+#endif
 
   style.Alpha = 1.0f;
   style.DisabledAlpha = 1.0f;
