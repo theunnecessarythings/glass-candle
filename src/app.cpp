@@ -97,9 +97,8 @@ void App::imgui_init() {
   setup_style();
 
   editor = std::make_unique<TextEditor>();
+  script_manager.setEditor(editor.get());
   editor->SetLanguageDefinition(TextEditor::LanguageDefinitionId::Cpp);
-  static const char *fileToEdit = "../ImGuiColorTextEdit/TextEditor.cpp";
-
 #ifdef __EMSCRIPTEN__
   const char *glsl_version = "#version 300 es";
 #else

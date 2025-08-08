@@ -8,6 +8,7 @@
 #include <memory>
 #include <string>
 
+class TextEditor;
 void populate_chai_module(chaiscript::ModulePtr m);
 
 class ScriptManager {
@@ -15,6 +16,7 @@ public:
   ScriptManager();
 
   void update();
+  void setEditor(TextEditor *editor);
 
   // Registers or updates a script associated with an ID (e.g., node name)
   void registerScript(const std::string &id, const std::string &script_code);
@@ -24,6 +26,7 @@ public:
                                std::shared_ptr<Node> node, float dt);
 
 private:
+  TextEditor *editor = nullptr;
   std::unique_ptr<chaiscript::ChaiScript> env;
   chaiscript::ModulePtr base_module;
   chaiscript::ChaiScript::State default_state;

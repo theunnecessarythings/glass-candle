@@ -1,4 +1,5 @@
 #include "script_manager.h"
+#include "TextEditor.h"
 #include "app.h"
 #include "chaiscript/extras/math.hpp"
 #include "chaiscript/extras/string_methods.hpp"
@@ -81,6 +82,8 @@ ScriptManager::ScriptManager()
   default_state = env->get_state();
 }
 
+void ScriptManager::setEditor(TextEditor *editor) { this->editor = editor; }
+
 void ScriptManager::update() {
   if (rebuild_requested &&
       std::chrono::steady_clock::now() - last_script_change_time >
@@ -123,13 +126,17 @@ void ScriptManager::rebuildEnvironment() {
   std::cout << "Rebuilding ChaiScript environment with " << std::endl
             << full_script_code << std::endl;
 
+  if (!this->editor) {
+    return;
+  }
   try {
+    this->editor->ClearErrorMarkers();
     env->eval(full_script_code);
     std::cout << "Environment rebuilt successfully with all scripts."
               << std::endl;
   } catch (const chaiscript::exception::eval_error &e) {
-    std::cerr << "ChaiScript environment rebuild error: " << e.what()
-              << std::endl;
+    auto pos = e.start_position;
+    this->editor->AddErrorMarker(pos.line, e.reason);
   }
 }
 
@@ -138,7 +145,7 @@ void ScriptManager::executeNodeScriptUpdate(const std::string &node_id,
                                             float dt) {
   std::string sanitized_node_id = node_id;
   std::replace(sanitized_node_id.begin(), sanitized_node_id.end(), ' ', '_');
-
+  this->editor->ClearErrorMarkers();
   try {
     env->add(chaiscript::var(node), "node");
     std::string script_call = "script_instance_" + sanitized_node_id +
@@ -146,13 +153,18 @@ void ScriptManager::executeNodeScriptUpdate(const std::string &node_id,
     env->eval(script_call);
 
   } catch (const chaiscript::exception::eval_error &e) {
-    std::cerr << "ChaiScript execution error for node '" << node_id
-              << "': " << e.pretty_print() << std::endl;
+    auto line = e.start_position.line;
+    if (line == 0)
+      line = 1;
+    this->editor->AddErrorMarker(line, e.reason);
+    std::cerr << "ChaiScript eval error for node '" << node_id
+              << "': " << e.reason << std::endl;
   } catch (const chaiscript::exception::dispatch_error &e) {
-    std::cerr << "ChaiScript dispatch error for node '" << node_id
-              << "': " << e.what() << std::endl;
+    // std::cerr << "ChaiScript dispatch error for node '" << node_id
+    //           << "': " << e.what() << std::endl;
   } catch (const std::exception &e) {
-    std::cerr << "Standard exception for node '" << node_id << "': " << e.what()
-              << std::endl;
+    // std::cerr << "Standard exception for node '" << node_id << "': " <<
+    // e.what()
+    //           << std::endl;
   }
 }
