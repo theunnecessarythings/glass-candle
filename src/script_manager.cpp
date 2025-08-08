@@ -78,6 +78,7 @@ ScriptManager::ScriptManager()
   env->add(mathlib);
   env->add(stringmethods);
   env->add(base_module);
+  default_state = env->get_state();
 }
 
 void ScriptManager::update() {
@@ -111,10 +112,8 @@ void ScriptManager::registerScript(const std::string &id,
 }
 
 void ScriptManager::rebuildEnvironment() {
-  env.reset(new chaiscript::ChaiScript());
-  env->add(base_module);
-  env->add(mathlib);
-  env->add(stringmethods);
+  env->set_state(default_state);
+  env->set_locals({});
 
   std::string full_script_code;
   for (const auto &pair : scripts) {

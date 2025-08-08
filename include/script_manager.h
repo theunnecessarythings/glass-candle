@@ -1,12 +1,12 @@
 #pragma once
 
 #include "scene.h"
+#include <atomic>
 #include <chaiscript/chaiscript.hpp>
+#include <chrono>
 #include <map>
 #include <memory>
 #include <string>
-#include <chrono>
-#include <atomic>
 
 void populate_chai_module(chaiscript::ModulePtr m);
 
@@ -26,6 +26,7 @@ public:
 private:
   std::unique_ptr<chaiscript::ChaiScript> env;
   chaiscript::ModulePtr base_module;
+  chaiscript::ChaiScript::State default_state;
   std::map<std::string, std::string>
       scripts; // Stores RENAMED script codes by ID
 
