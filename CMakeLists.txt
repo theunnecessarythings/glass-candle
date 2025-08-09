@@ -22,6 +22,11 @@ set(SOURCE_FILES
     vendor/ImGuiFileDialog/ImGuiFileDialog.cpp
     vendor/ImGuiColorTextEdit/TextEditor.cpp
     vendor/ImGuiColorTextEdit/LanguageDefinitions.cpp
+    vendor/imgui-node-editor/imgui_node_editor.cpp
+    vendor/imgui-node-editor/imgui_node_editor_api.cpp
+    vendor/imgui-node-editor/imgui_canvas.cpp
+    vendor/imgui-node-editor/crude_json.cpp
+
 )
 
 set(SKIA_DIR "/home/sreeraj/ubuntu/Documents/skia")
@@ -51,6 +56,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Emscripten")
         vendor/ImGuiColorTextEdit/vendor/regex/include
         vendor/ImGuiFileDialog
         vendor/ChaiScript_Extras/include
+        vendor/imgui-node-editor
     )
 
     # --- Set Emscripten-specific Linker Flags ---
@@ -95,6 +101,7 @@ else()
         vendor/ImGuiColorTextEdit/vendor/regex/include
         vendor/ImGuiFileDialog
         vendor/ChaiScript_Extras/include
+        vendor/imgui-node-editor
     )
 
     # --- Link against native libraries ---

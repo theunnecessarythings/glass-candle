@@ -3,6 +3,8 @@
 #include "imgui.h"
 #include "nodes.h"
 
+#include "imgui_node_editor.h"
+
 #include "test_scene.h"
 
 #define FONT_AWESOME_ICON_FOLDER "\uf07b"
@@ -16,6 +18,24 @@ static EM_BOOL on_resize(int, const EmscriptenUiEvent *, void *userData) {
   return EM_TRUE;
 }
 #endif
+
+App::App() {}
+
+App::~App() {
+  if (state.sk_surface) {
+    state.sk_surface.reset();
+  }
+  if (state.gr_ctx) {
+    state.gr_ctx.reset();
+  }
+  if (state.window) {
+    glfwDestroyWindow(state.window);
+    glfwTerminate();
+  }
+  if (node_editor_context) {
+    ed::DestroyEditor(node_editor_context);
+  }
+}
 
 void App::resize_canvas() {
 #ifdef __EMSCRIPTEN__
@@ -100,6 +120,9 @@ void App::imgui_init() {
   editor = std::make_unique<TextEditor>();
   script_manager.setEditor(editor.get());
   editor->SetLanguageDefinition(TextEditor::LanguageDefinitionId::Cpp);
+  ed::Config config;
+  config.SettingsFile = "Simple.json";
+  node_editor_context = ed::CreateEditor(&config);
 #ifdef __EMSCRIPTEN__
   const char *glsl_version = "#version 300 es";
 #else
@@ -249,6 +272,25 @@ void set_docking() {
                    ImGuiDockNodeFlags_PassthruCentralNode);
 
   ImGui::End();
+}
+
+void App::node_editor_window() {
+  ed::SetCurrentEditor(node_editor_context);
+  ed::Begin("My Editor", ImVec2(0.0, 0.0f));
+  int uniqueId = 1;
+  // Start drawing nodes.
+  ed::BeginNode(uniqueId++);
+  ImGui::Text("Node A");
+  ed::BeginPin(uniqueId++, ed::PinKind::Input);
+  ImGui::Text("-> In");
+  ed::EndPin();
+  ImGui::SameLine();
+  ed::BeginPin(uniqueId++, ed::PinKind::Output);
+  ImGui::Text("Out ->");
+  ed::EndPin();
+  ed::EndNode();
+  ed::End();
+  ed::SetCurrentEditor(nullptr);
 }
 
 void App::timeline_window() {
@@ -594,6 +636,7 @@ void App::imgui_draw() {
   scenegraph_window();
   properties_window();
   script_editor_window();
+  // node_editor_window();
 
   ImGui::Render();
   ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());

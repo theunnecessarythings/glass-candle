@@ -27,10 +27,13 @@
 
 #include "ImGuiFileDialog.h"
 #include "TextEditor.h"
+#include "imgui_node_editor.h"
 #include <iostream>
 
 #include "scene.h"
 #include "script_manager.h"
+
+namespace ed = ax::NodeEditor;
 
 struct App {
   struct State {
@@ -47,26 +50,16 @@ struct App {
 
   std::unique_ptr<TextEditor> editor;
   ScriptManager script_manager;
+  ed::EditorContext *node_editor_context;
 
-  App() {};
+  App();
 
   void init();
   void create_skia_surface();
   void run();
   void resize_canvas();
 
-  ~App() {
-    if (state.sk_surface) {
-      state.sk_surface.reset();
-    }
-    if (state.gr_ctx) {
-      state.gr_ctx.reset();
-    }
-    if (state.window) {
-      glfwDestroyWindow(state.window);
-      glfwTerminate();
-    }
-  }
+  ~App();
 
 private:
   void skia_init();
@@ -81,6 +74,7 @@ private:
   void properties_window();
   void script_editor_window();
   void draw_node_recursive(std::shared_ptr<Node> node, int node_id);
+  void node_editor_window();
 
   void create_timeline();
 
