@@ -10,6 +10,7 @@ set(SOURCE_FILES
     src/scene.cpp
     src/script_manager.cpp
     src/util.cpp
+    src/animation.cpp
 
     vendor/imgui/imgui.cpp
     vendor/imgui/imgui_draw.cpp

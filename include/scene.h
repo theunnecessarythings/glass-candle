@@ -19,11 +19,11 @@
 #include <string>
 #include <vector>
 
+class Animator;
 #include "properties.h"
 
 class Node;
 class ScriptManager;
-class Animator;
 
 #ifdef __EMSCRIPTEN__
 static const char *FONT_DIR = "fonts";
@@ -231,19 +231,8 @@ protected:
  */
 class Scene {
 public:
-  Scene(const SkRect &world_bounds, ScriptManager &scriptManager)
-      : quadtree(std::make_unique<Quadtree>(0, world_bounds)),
-        scriptManager(scriptManager) {
-    class RootNode : public Node {
-    public:
-      RootNode() : Node("Root") {}
-
-    protected:
-      void draw(SkCanvas *canvas) override {}
-      bool isDrawable() const override { return false; }
-    };
-    root = std::make_shared<RootNode>();
-  }
+  Scene(const SkRect &world_bounds, ScriptManager &scriptManager);
+  ~Scene();
 
   std::shared_ptr<Node> getRoot() const { return root; }
 
@@ -264,29 +253,23 @@ public:
   sk_sp<SkFontMgr> getFontManager() const { return fontMgr; }
 
   // New virtual method to get the animator
-  virtual Animator *getAnimator() { return nullptr; }
+  Animator *getAnimator() { return animator.get(); }
 
   // New virtual methods for animation time and duration
-  virtual float getCurrentSceneAnimationTime() const { return 0.0f; }
-  virtual float getTotalSceneAnimationDuration() const {
-    return scene_duration;
-  }
+  virtual float getCurrentSceneAnimationTime() const;
+  virtual float getTotalSceneAnimationDuration() const;
 
 private:
   std::shared_ptr<Node> root;
   std::unique_ptr<Quadtree> quadtree;
   float scene_duration = 3.0f;
   ScriptManager &scriptManager;
-
+  std::unique_ptr<Animator> animator;
   inline static sk_sp<SkFontMgr> fontMgr =
       SkFontMgr_New_Custom_Directory(FONT_DIR);
 };
 
 class Timeline {
-  std::vector<std::unique_ptr<Scene>> scenes;
-  int current_scene = 0;
-  float current_time = 0.0f;
-  float total_time = 0.0f;
 
 public:
   Timeline() {};
@@ -301,6 +284,18 @@ public:
   const Scene &get_scene(size_t index) const;
   int get_current_scene_index() const;
   void resetCurrentTime();
+  float get_total_duration() const;
+  float get_current_timeline_time() const;
+  void set_looping(bool loop);
+  bool is_looping() const;
+  void reset();
 
   void render(SkCanvas *canvas);
+
+private:
+  std::vector<std::unique_ptr<Scene>> scenes;
+  int current_scene = 0;
+  float current_time = 0.0f;
+  float total_time = 0.0f;
+  bool looping = true;
 };

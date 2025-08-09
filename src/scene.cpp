@@ -1,8 +1,10 @@
 #include "scene.h"
+#include "animation.h"
 #include "app.h"
 #include "script_manager.h"
 #include "util.h"
 #include <chaiscript/chaiscript.hpp>
+#include <iostream>
 
 void Timeline::render(SkCanvas *canvas) {
   if (scenes.empty())
@@ -19,6 +21,11 @@ void Timeline::next_scene() {
   current_scene = (current_scene + 1) % scenes.size();
   if (current_scene == 0) {
     total_time = 0.0f;
+  }
+  if (!scenes.empty()) {
+    Animator* animator = scenes[current_scene]->getAnimator();
+    animator->resetAll();
+    animator->play();
   }
 }
 
@@ -314,9 +321,14 @@ void Timeline::update(float dt, ScriptManager &scriptManager) {
   current_time = current_scene_obj.getCurrentSceneAnimationTime();
 
   // Handle scene transitions based on the scene's total animation duration
-  if (current_time >= current_scene_obj.getTotalSceneAnimationDuration()) {
-    current_time = 0.0f;
-    next_scene();
+  if (current_scene_obj.getTotalSceneAnimationDuration() > 0 && current_time >= current_scene_obj.getTotalSceneAnimationDuration()) {
+    if (current_scene == scenes.size() - 1 && !looping) {
+      // Last scene and not looping, so just stop
+      current_scene_obj.getAnimator()->stop();
+    } else {
+      current_time = 0.0f;
+      next_scene();
+    }
   }
 
   total_time += dt; // Total time always advances
@@ -324,4 +336,71 @@ void Timeline::update(float dt, ScriptManager &scriptManager) {
 
 void Timeline::resetCurrentTime() {
   current_time = 0.0f;
+}
+
+void Timeline::set_looping(bool loop) {
+  looping = loop;
+}
+
+bool Timeline::is_looping() const {
+  return looping;
+}
+
+void Timeline::reset() {
+  current_scene = 0;
+  current_time = 0.0f;
+  total_time = 0.0f;
+  if (!scenes.empty()) {
+    Animator* animator = scenes[0]->getAnimator();
+    animator->resetAll();
+    animator->play();
+  }
+}
+
+float Timeline::get_total_duration() const {
+  float total_duration = 0.0f;
+  for (const auto& scene : scenes) {
+    total_duration += scene->getTotalSceneAnimationDuration();
+  }
+  return total_duration;
+}
+
+float Timeline::get_current_timeline_time() const {
+  float timeline_time = 0.0f;
+  for (int i = 0; i < current_scene; ++i) {
+    timeline_time += scenes[i]->getTotalSceneAnimationDuration();
+  }
+  timeline_time += get_current_scene_time();
+  return timeline_time;
+}
+
+Scene::Scene(const SkRect &world_bounds, ScriptManager &scriptManager)
+    : quadtree(std::make_unique<Quadtree>(0, world_bounds)),
+      scriptManager(scriptManager),
+      animator(std::make_unique<Animator>()) {
+  class RootNode : public Node {
+  public:
+    RootNode() : Node("Root") {}
+
+  protected:
+    void draw(SkCanvas *canvas) override {}
+    bool isDrawable() const override { return false; }
+  };
+  root = std::make_shared<RootNode>();
+}
+
+Scene::~Scene() = default;
+
+float Scene::getCurrentSceneAnimationTime() const {
+  if (animator) {
+    return animator->getCurrentTime();
+  }
+  return 0.0f;
+}
+
+float Scene::getTotalSceneAnimationDuration() const {
+  if (animator && animator->hasAnimations()) {
+    return animator->getTotalDuration();
+  }
+  return scene_duration;
 }

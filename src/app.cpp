@@ -1,4 +1,5 @@
 #include "app.h"
+#include "animation.h"
 #include "imgui.h"
 #include "nodes.h"
 
@@ -149,6 +150,8 @@ void App::create_timeline() {
   auto scene3 = std::make_unique<TestScene3>(SkRect::MakeLTRB(0, 0, 800, 600),
                                              script_manager);
   timeline.add_scene(std::move(scene));
+  timeline.add_scene(std::move(scene2));
+  // timeline.add_scene(std::move(scene3));
 }
 
 void App::init() {
@@ -267,19 +270,23 @@ void App::timeline_window() {
       }
       ImGui::SameLine();
       if (ImGui::Button("Reset")) {
-        animator->resetAll();
-        timeline.resetCurrentTime(); // Reset timeline's current time immediately
+        timeline.reset();
       }
       ImGui::SameLine();
+      bool looping = timeline.is_looping();
+      if (ImGui::Checkbox("Loop", &looping)) {
+        timeline.set_looping(looping);
+      }
     }
   }
 
-  float current_scene_time = timeline.get_current_scene().getCurrentSceneAnimationTime();
-  float total_scene_duration = timeline.get_current_scene().getTotalSceneAnimationDuration();
-
-  ImGui::Text("Total Time: %.2f", total_scene_duration);
   ImGui::SameLine();
-  ImGui::Text("Current Scene Time: %.2f", current_scene_time);
+  float current_timeline_time = timeline.get_current_timeline_time();
+  float total_timeline_duration = timeline.get_total_duration();
+
+  ImGui::Text("Total Time: %.2f", total_timeline_duration);
+  ImGui::SameLine();
+  ImGui::Text("Current Time: %.2f", current_timeline_time);
 
   ImVec2 canvas_pos = ImGui::GetCursorScreenPos();
   ImVec2 canvas_size = ImGui::GetContentRegionAvail();
@@ -302,7 +309,8 @@ void App::timeline_window() {
 
   for (size_t i = 0; i < timeline.get_scene_count(); ++i) {
     const auto &scene = timeline.get_scene(i);
-    float scene_width = scene.getTotalSceneAnimationDuration() * scale_factor; // Use new method
+    float scene_width =
+        scene.getTotalSceneAnimationDuration() * scale_factor; // Use new method
     ImVec2 scene_start = ImVec2(current_x, canvas_pos.y);
     ImVec2 scene_end =
         ImVec2(current_x + scene_width, canvas_pos.y + timeline_height);
@@ -324,7 +332,8 @@ void App::timeline_window() {
 
   // Draw current time indicator
   float time_indicator_x =
-      canvas_pos.x + current_scene_time * scale_factor; // Use current_scene_time
+      canvas_pos.x +
+      current_timeline_time * scale_factor; // Use current_timeline_time
   draw_list->AddLine(ImVec2(time_indicator_x, canvas_pos.y),
                      ImVec2(time_indicator_x, canvas_pos.y + timeline_height),
                      IM_COL32(255, 255, 0, 255), 2.0f);

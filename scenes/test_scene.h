@@ -1,10 +1,11 @@
 #pragma once
-
+#include "animation.h"
 #include "include/core/SkColor.h"
 #include "include/core/SkPoint.h"
 #include "include/effects/SkGradientShader.h"
 #include "nodes.h"
 #include "scene.h"
+#include "util.h"
 
 class TestScene : public Scene {
 public:
@@ -60,20 +61,25 @@ public:
                                            font, text_paint);
     text->setPosition(100, 400);
     getRoot()->addChild(text);
+
+    // --- Animations ---
+    getAnimator()->addAnimation(std::make_unique<PropertyAnimation<float>>(
+        circle1, "Rotation", 0.0f, 360.0f, 5.0f, easing::linear));
   }
 
   void render(SkCanvas *canvas) override {
     canvas->clear(SkColorSetARGB(255, 25, 25, 25));
     Scene::render(canvas);
   }
-};
 
-#include "util.h"
+  void update(float dt, ScriptManager &scriptManager) override {
+    Scene::update(dt, scriptManager);
+    getAnimator()->update(dt);
+  }
+};
 
 class TestScene2 : public Scene {
 public:
-  Animator animator;
-
   TestScene2(const SkRect &world_bounds, ScriptManager &scriptManager)
       : Scene(world_bounds, scriptManager) {
 
@@ -112,49 +118,37 @@ public:
 
     // --- Animations ---
     // main_frame rotation
-    animator.addAnimation(std::make_unique<PropertyAnimation<float>>(
-        main_frame, "Rotation", 0.0f, 360.0f, 3.0f, easing::linear, true));
-    animator.addAnimation(std::make_unique<PropertyAnimation<float>>(
-        main_frame, "Rotation", 360.0f, 0.0f, 3.0f, easing::linear, true));
+    getAnimator()->addAnimation(std::make_unique<PropertyAnimation<float>>(
+        main_frame, "Rotation", 0.0f, 360.0f, 3.0f, easing::linear));
+    getAnimator()->addAnimation(std::make_unique<PropertyAnimation<float>>(
+        main_frame, "Rotation", 360.0f, 0.0f, 3.0f, easing::linear));
 
     // moving_circle position
-    animator.addAnimation(std::make_unique<PropertyAnimation<SkPoint>>(
+    getAnimator()->addAnimation(std::make_unique<PropertyAnimation<SkPoint>>(
         moving_circle, "Position", SkPoint::Make(100, 100),
-        SkPoint::Make(500, 300), 2.0f, easing::easeInOutQuad, true));
-    animator.addAnimation(std::make_unique<PropertyAnimation<SkPoint>>(
+        SkPoint::Make(500, 300), 2.0f, easing::easeInOutQuad));
+    getAnimator()->addAnimation(std::make_unique<PropertyAnimation<SkPoint>>(
         moving_circle, "Position", SkPoint::Make(500, 300),
-        SkPoint::Make(100, 100), 2.0f, easing::easeInOutQuad, true));
+        SkPoint::Make(100, 100), 2.0f, easing::easeInOutQuad));
 
     // resizing_circle radius
-    animator.addAnimation(std::make_unique<PropertyAnimation<float>>(
-        resizing_circle, "Radius", 30.0f, 80.0f, 1.5f, easing::easeOutElastic,
-        true));
-    animator.addAnimation(std::make_unique<PropertyAnimation<float>>(
-        resizing_circle, "Radius", 80.0f, 30.0f, 1.5f, easing::easeOutElastic,
-        true));
+    getAnimator()->addAnimation(std::make_unique<PropertyAnimation<float>>(
+        resizing_circle, "Radius", 30.0f, 80.0f, 1.5f, easing::easeOutElastic));
+    getAnimator()->addAnimation(std::make_unique<PropertyAnimation<float>>(
+        resizing_circle, "Radius", 80.0f, 30.0f, 1.5f, easing::easeOutElastic));
 
     // color_rect color
-    animator.addAnimation(std::make_unique<PropertyAnimation<SkColor>>(
+    getAnimator()->addAnimation(std::make_unique<PropertyAnimation<SkColor>>(
         color_rect, "Color", SK_ColorWHITE, SK_ColorRED, 2.0f,
-        easing::easeInOutSine, true));
-    animator.addAnimation(std::make_unique<PropertyAnimation<SkColor>>(
+        easing::easeInOutSine));
+    getAnimator()->addAnimation(std::make_unique<PropertyAnimation<SkColor>>(
         color_rect, "Color", SK_ColorRED, SK_ColorWHITE, 2.0f,
-        easing::easeInOutSine, true));
+        easing::easeInOutSine));
   }
 
   void update(float dt, ScriptManager &scriptManager) override {
     Scene::update(dt, scriptManager);
-    animator.update(dt);
-  }
-
-  Animator *getAnimator() override { return &animator; }
-
-  float getCurrentSceneAnimationTime() const override {
-    return animator.getCurrentTime();
-  }
-
-  float getTotalSceneAnimationDuration() const override {
-    return animator.getTotalDuration();
+    getAnimator()->update(dt);
   }
 
   void render(SkCanvas *canvas) override {
@@ -211,5 +205,10 @@ public:
   void render(SkCanvas *canvas) override {
     canvas->clear(SkColorSetARGB(255, 22, 22, 22));
     Scene::render(canvas);
+  }
+
+  void update(float dt, ScriptManager &scriptManager) override {
+    Scene::update(dt, scriptManager);
+    getAnimator()->update(dt);
   }
 };
