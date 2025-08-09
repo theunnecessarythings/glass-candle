@@ -72,7 +72,7 @@ public:
 
 class TestScene2 : public Scene {
 public:
-  util::Animator animator;
+  Animator animator;
 
   TestScene2(const SkRect &world_bounds, ScriptManager &scriptManager)
       : Scene(world_bounds, scriptManager) {
@@ -112,40 +112,42 @@ public:
 
     // --- Animations ---
     // main_frame rotation
-    animator.addAnimation(std::make_unique<util::PropertyAnimation<float>>(
-        main_frame, "Rotation", 0.0f, 360.0f, 3.0f, util::easing::linear));
-    animator.addAnimation(std::make_unique<util::PropertyAnimation<float>>(
-        main_frame, "Rotation", 360.0f, 0.0f, 3.0f, util::easing::linear));
+    animator.addAnimation(std::make_unique<PropertyAnimation<float>>(
+        main_frame, "Rotation", 0.0f, 360.0f, 3.0f, easing::linear, true));
+    animator.addAnimation(std::make_unique<PropertyAnimation<float>>(
+        main_frame, "Rotation", 360.0f, 0.0f, 3.0f, easing::linear, true));
 
     // moving_circle position
-    animator.addAnimation(std::make_unique<util::PropertyAnimation<SkPoint>>(
+    animator.addAnimation(std::make_unique<PropertyAnimation<SkPoint>>(
         moving_circle, "Position", SkPoint::Make(100, 100),
-        SkPoint::Make(500, 300), 2.0f, util::easing::easeInOutQuad));
-    animator.addAnimation(std::make_unique<util::PropertyAnimation<SkPoint>>(
+        SkPoint::Make(500, 300), 2.0f, easing::easeInOutQuad, true));
+    animator.addAnimation(std::make_unique<PropertyAnimation<SkPoint>>(
         moving_circle, "Position", SkPoint::Make(500, 300),
-        SkPoint::Make(100, 100), 2.0f, util::easing::easeInOutQuad));
+        SkPoint::Make(100, 100), 2.0f, easing::easeInOutQuad, true));
 
     // resizing_circle radius
-    animator.addAnimation(std::make_unique<util::PropertyAnimation<float>>(
-        resizing_circle, "Radius", 30.0f, 80.0f, 1.5f,
-        util::easing::easeOutElastic));
-    animator.addAnimation(std::make_unique<util::PropertyAnimation<float>>(
-        resizing_circle, "Radius", 80.0f, 30.0f, 1.5f,
-        util::easing::easeOutElastic));
+    animator.addAnimation(std::make_unique<PropertyAnimation<float>>(
+        resizing_circle, "Radius", 30.0f, 80.0f, 1.5f, easing::easeOutElastic,
+        true));
+    animator.addAnimation(std::make_unique<PropertyAnimation<float>>(
+        resizing_circle, "Radius", 80.0f, 30.0f, 1.5f, easing::easeOutElastic,
+        true));
 
     // color_rect color
-    animator.addAnimation(std::make_unique<util::PropertyAnimation<SkColor>>(
+    animator.addAnimation(std::make_unique<PropertyAnimation<SkColor>>(
         color_rect, "Color", SK_ColorWHITE, SK_ColorRED, 2.0f,
-        util::easing::easeInOutSine));
-    animator.addAnimation(std::make_unique<util::PropertyAnimation<SkColor>>(
+        easing::easeInOutSine, true));
+    animator.addAnimation(std::make_unique<PropertyAnimation<SkColor>>(
         color_rect, "Color", SK_ColorRED, SK_ColorWHITE, 2.0f,
-        util::easing::easeInOutSine));
+        easing::easeInOutSine, true));
   }
 
   void update(float dt, ScriptManager &scriptManager) override {
     Scene::update(dt, scriptManager);
     animator.update(dt);
   }
+
+  Animator *getAnimator() override { return &animator; }
 
   void render(SkCanvas *canvas) override {
     canvas->clear(SkColorSetARGB(255, 22, 22, 22));

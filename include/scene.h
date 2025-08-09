@@ -23,6 +23,7 @@
 
 class Node;
 class ScriptManager;
+class Animator;
 
 #ifdef __EMSCRIPTEN__
 static const char *FONT_DIR = "fonts";
@@ -261,6 +262,9 @@ public:
   float getSceneDuration() const { return scene_duration; }
   void setSceneDuration(float duration) { scene_duration = duration; }
   sk_sp<SkFontMgr> getFontManager() const { return fontMgr; }
+
+  // New virtual method to get the animator
+  virtual Animator *getAnimator() { return nullptr; }
 
 private:
   std::shared_ptr<Node> root;

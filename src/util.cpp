@@ -5,8 +5,6 @@
 #define M_PI 3.14159265358979323846
 #endif
 
-namespace util {
-
 namespace easing {
 
 float linear(float t) { return t; }
@@ -129,10 +127,14 @@ SkPoint lerp(const SkPoint &start, const SkPoint &end, float t) {
 
 SkColor lerp(SkColor start, SkColor end, float t) {
   return SkColorSetARGB(
-      static_cast<U8CPU>(util::lerp(static_cast<float>(SkColorGetA(start)), static_cast<float>(SkColorGetA(end)), t)),
-      static_cast<U8CPU>(util::lerp(static_cast<float>(SkColorGetR(start)), static_cast<float>(SkColorGetR(end)), t)),
-      static_cast<U8CPU>(util::lerp(static_cast<float>(SkColorGetG(start)), static_cast<float>(SkColorGetG(end)), t)),
-      static_cast<U8CPU>(util::lerp(static_cast<float>(SkColorGetB(start)), static_cast<float>(SkColorGetB(end)), t)));
+      static_cast<U8CPU>(lerp(static_cast<float>(SkColorGetA(start)),
+                              static_cast<float>(SkColorGetA(end)), t)),
+      static_cast<U8CPU>(lerp(static_cast<float>(SkColorGetR(start)),
+                              static_cast<float>(SkColorGetR(end)), t)),
+      static_cast<U8CPU>(lerp(static_cast<float>(SkColorGetG(start)),
+                              static_cast<float>(SkColorGetG(end)), t)),
+      static_cast<U8CPU>(lerp(static_cast<float>(SkColorGetB(start)),
+                              static_cast<float>(SkColorGetB(end)), t)));
 }
 
 // --- Math Utilities ---
@@ -146,9 +148,9 @@ float map(float value, float inMin, float inMax, float outMin, float outMax) {
 
 // --- Animation System ---
 
-Animation::Animation(float duration, easing::EasingFunc easing)
+Animation::Animation(float duration, easing::EasingFunc easing, bool loop)
     : duration(duration), easing_func(easing), current_time(0.0f),
-      finished(false) {}
+      finished(false), loop(loop) {}
 
 void Animation::update(float dt) {
   if (finished)
@@ -161,11 +163,17 @@ void Animation::update(float dt) {
   apply(eased_progress);
 
   if (progress >= 1.0f) {
-    finished = true;
+    if (loop) {
+      reset();
+    } else {
+      finished = true;
+    }
   }
 }
 
 bool Animation::isFinished() const { return finished; }
+
+bool Animation::isLooping() const { return loop; }
 
 void Animation::reset() {
   current_time = 0.0f;
@@ -177,13 +185,16 @@ void Animator::addAnimation(std::unique_ptr<Animation> animation) {
 }
 
 void Animator::update(float dt) {
+  if (!is_playing)
+    return; // Only update if playing
   for (auto &anim : animations) {
     anim->update(dt);
   }
-  // Remove finished animations
+  // Remove finished non-looping animations
   animations.erase(std::remove_if(animations.begin(), animations.end(),
                                   [](const std::unique_ptr<Animation> &anim) {
-                                    return anim->isFinished();
+                                    return anim->isFinished() &&
+                                           !anim->isLooping();
                                   }),
                    animations.end());
 }
@@ -192,4 +203,13 @@ void Animator::clear() { animations.clear(); }
 
 bool Animator::hasAnimations() const { return !animations.empty(); }
 
-} // namespace util
+void Animator::play() { is_playing = true; }
+
+void Animator::stop() { is_playing = false; }
+
+void Animator::resetAll() {
+  for (auto &anim : animations) {
+    anim->reset();
+  }
+  is_playing = false; // Stop after reset
+}

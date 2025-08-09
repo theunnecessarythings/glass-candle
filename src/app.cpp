@@ -252,7 +252,27 @@ void App::timeline_window() {
   float timeline_height = 30.0f; // Height of the timeline track
   ImGui::SetNextWindowContentSize(ImVec2(0.0f, timeline_height));
   ImGui::Begin("Timeline");
-  ImGui::SameLine();
+
+  // Animation Controls
+  if (timeline.get_scene_count() > 0) {
+    auto &current_scene = timeline.get_current_scene();
+    Animator *animator = current_scene.getAnimator();
+    if (animator) {
+      if (ImGui::Button("Play")) {
+        animator->play();
+      }
+      ImGui::SameLine();
+      if (ImGui::Button("Stop")) {
+        animator->stop();
+      }
+      ImGui::SameLine();
+      if (ImGui::Button("Reset")) {
+        animator->resetAll();
+      }
+      ImGui::SameLine();
+    }
+  }
+
   ImGui::Text("Total Time: %.2f", timeline.get_total_time());
   ImGui::SameLine();
   ImGui::Text("Current Scene Time: %.2f", timeline.get_current_scene_time());
