@@ -1,6 +1,7 @@
 #include "scene.h"
 #include "app.h"
 #include "script_manager.h"
+#include "util.h"
 #include <chaiscript/chaiscript.hpp>
 
 void Timeline::render(SkCanvas *canvas) {
@@ -303,11 +304,24 @@ void Timeline::update(float dt, ScriptManager &scriptManager) {
   if (scenes.empty())
     return;
 
-  current_time += dt;
-  total_time += dt;
-  scenes[current_scene]->update(dt, scriptManager);
-  if (current_time >= scenes[current_scene]->getSceneDuration()) {
+  Scene &current_scene_obj = *scenes[current_scene];
+
+  // Update the current scene's logic, which includes its animator if it has one
+  current_scene_obj.update(dt, scriptManager);
+
+  // Now, update timeline's time based on the scene's animation time
+  // This ensures consistency even if the scene's update function pauses/resets its animator
+  current_time = current_scene_obj.getCurrentSceneAnimationTime();
+
+  // Handle scene transitions based on the scene's total animation duration
+  if (current_time >= current_scene_obj.getTotalSceneAnimationDuration()) {
     current_time = 0.0f;
     next_scene();
   }
+
+  total_time += dt; // Total time always advances
+}
+
+void Timeline::resetCurrentTime() {
+  current_time = 0.0f;
 }

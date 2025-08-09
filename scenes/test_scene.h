@@ -149,6 +149,14 @@ public:
 
   Animator *getAnimator() override { return &animator; }
 
+  float getCurrentSceneAnimationTime() const override {
+    return animator.getCurrentTime();
+  }
+
+  float getTotalSceneAnimationDuration() const override {
+    return animator.getTotalDuration();
+  }
+
   void render(SkCanvas *canvas) override {
     canvas->clear(SkColorSetARGB(255, 22, 22, 22));
     Scene::render(canvas);

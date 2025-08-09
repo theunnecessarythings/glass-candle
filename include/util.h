@@ -98,10 +98,11 @@ public:
   bool isFinished() const;
   void reset();
   bool isLooping() const;
-
-protected:
+  float getDuration() const { return duration; }
+  float getCurrentTime() const { return current_time; }
   virtual void apply(float eased_progress) = 0;
 
+protected:
   float duration;
   float current_time;
   easing::EasingFunc easing_func;
@@ -162,6 +163,8 @@ public:
   void play();
   void stop();
   void resetAll();
+  float getCurrentTime() const;
+  float getTotalDuration() const;
 
 private:
   std::vector<std::unique_ptr<Animation>> animations;

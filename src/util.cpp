@@ -210,6 +210,27 @@ void Animator::stop() { is_playing = false; }
 void Animator::resetAll() {
   for (auto &anim : animations) {
     anim->reset();
+    anim->apply(0.0f); // Apply the initial state immediately
   }
   is_playing = false; // Stop after reset
+}
+
+float Animator::getCurrentTime() const {
+  float max_time = 0.0f;
+  for (const auto &anim : animations) {
+    if (anim->getCurrentTime() > max_time) {
+      max_time = anim->getCurrentTime();
+    }
+  }
+  return max_time;
+}
+
+float Animator::getTotalDuration() const {
+  float max_duration = 0.0f;
+  for (const auto &anim : animations) {
+    if (anim->getDuration() > max_duration) {
+      max_duration = anim->getDuration();
+    }
+  }
+  return max_duration;
 }

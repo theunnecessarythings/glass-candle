@@ -266,6 +266,12 @@ public:
   // New virtual method to get the animator
   virtual Animator *getAnimator() { return nullptr; }
 
+  // New virtual methods for animation time and duration
+  virtual float getCurrentSceneAnimationTime() const { return 0.0f; }
+  virtual float getTotalSceneAnimationDuration() const {
+    return scene_duration;
+  }
+
 private:
   std::shared_ptr<Node> root;
   std::unique_ptr<Quadtree> quadtree;
@@ -294,6 +300,7 @@ public:
   size_t get_scene_count() const;
   const Scene &get_scene(size_t index) const;
   int get_current_scene_index() const;
+  void resetCurrentTime();
 
   void render(SkCanvas *canvas);
 };

@@ -268,14 +268,18 @@ void App::timeline_window() {
       ImGui::SameLine();
       if (ImGui::Button("Reset")) {
         animator->resetAll();
+        timeline.resetCurrentTime(); // Reset timeline's current time immediately
       }
       ImGui::SameLine();
     }
   }
 
-  ImGui::Text("Total Time: %.2f", timeline.get_total_time());
+  float current_scene_time = timeline.get_current_scene().getCurrentSceneAnimationTime();
+  float total_scene_duration = timeline.get_current_scene().getTotalSceneAnimationDuration();
+
+  ImGui::Text("Total Time: %.2f", total_scene_duration);
   ImGui::SameLine();
-  ImGui::Text("Current Scene Time: %.2f", timeline.get_current_scene_time());
+  ImGui::Text("Current Scene Time: %.2f", current_scene_time);
 
   ImVec2 canvas_pos = ImGui::GetCursorScreenPos();
   ImVec2 canvas_size = ImGui::GetContentRegionAvail();
@@ -298,7 +302,7 @@ void App::timeline_window() {
 
   for (size_t i = 0; i < timeline.get_scene_count(); ++i) {
     const auto &scene = timeline.get_scene(i);
-    float scene_width = scene.getSceneDuration() * scale_factor;
+    float scene_width = scene.getTotalSceneAnimationDuration() * scale_factor; // Use new method
     ImVec2 scene_start = ImVec2(current_x, canvas_pos.y);
     ImVec2 scene_end =
         ImVec2(current_x + scene_width, canvas_pos.y + timeline_height);
@@ -320,7 +324,7 @@ void App::timeline_window() {
 
   // Draw current time indicator
   float time_indicator_x =
-      canvas_pos.x + timeline.get_total_time() * scale_factor;
+      canvas_pos.x + current_scene_time * scale_factor; // Use current_scene_time
   draw_list->AddLine(ImVec2(time_indicator_x, canvas_pos.y),
                      ImVec2(time_indicator_x, canvas_pos.y + timeline_height),
                      IM_COL32(255, 255, 0, 255), 2.0f);
