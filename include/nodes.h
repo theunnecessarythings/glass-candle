@@ -9,6 +9,8 @@
 #include "include/effects/SkImageFilters.h"
 #include "scene.h"
 
+#include <initializer_list>
+
 // --- Base class for drawable nodes ---
 class DrawableNode : public Node {
 public:
@@ -16,6 +18,8 @@ public:
       : Node(name), paint(paint) {
     addProperty<SkPaint>("Paint", paint,
                          [this](const SkPaint &p) { setPaint(p); });
+    addProperty<SkColor>("Color", paint.getColor(),
+                         [this](const SkColor &c) { this->paint.setColor(c); });
   }
 
   SkPaint &getPaint() { return paint; }
@@ -151,10 +155,12 @@ class FrameNode : public DrawableNode {
 public:
   FrameNode(const std::string &name, const SkRect &rect, SkScalar rx,
             SkScalar ry, SkColor fill_color, float stroke_width,
-            const SkColor stroke_colors[], int num_stroke_colors)
+            std::initializer_list<SkColor> stroke_colors)
       : DrawableNode(name, SkPaint()),
         rect(SkRect::MakeWH(rect.width(), rect.height())), rx(rx), ry(ry) {
     setPosition(rect.x(), rect.y());
+
+    // Initialize local_bounds to match the rectangle's bounds
     local_bounds = this->rect;
 
     fill_paint.setAntiAlias(true);
@@ -167,13 +173,21 @@ public:
 
     SkPoint gradient_points[] = {{0, 0},
                                  {this->rect.width(), this->rect.height()}};
-    stroke_paint.setShader(
-        SkGradientShader::MakeLinear(gradient_points, stroke_colors, nullptr,
-                                     num_stroke_colors, SkTileMode::kClamp));
+    stroke_paint.setShader(SkGradientShader::MakeLinear(
+        gradient_points, stroke_colors.begin(), nullptr, stroke_colors.size(),
+        SkTileMode::kClamp));
 
-    // glow effect
-    stroke_paint.setMaskFilter(
-        SkMaskFilter::MakeBlur(kSolid_SkBlurStyle, 5.0f));
+    addProperty<SkScalar>(
+        "Frame Border Width", stroke_width,
+        [this](SkScalar width) { stroke_paint.setStrokeWidth(width); });
+    addProperty<SkScalar>("Corner Radius X", rx,
+                          [this](SkScalar r) { this->rx = r; });
+    addProperty<SkScalar>("Corner Radius Y", ry,
+                          [this](SkScalar r) { this->ry = r; });
+    addProperty<SkScalar>("Blur Sigma", 1.0f, [this](SkScalar sigma) {
+      stroke_paint.setMaskFilter(
+          SkMaskFilter::MakeBlur(kSolid_SkBlurStyle, sigma));
+    });
   }
 
 protected:

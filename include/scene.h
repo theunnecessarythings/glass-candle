@@ -86,12 +86,24 @@ private:
 class Node : public std::enable_shared_from_this<Node> {
 public:
   Node(const std::string &name = "Node") : name(name) {
-    addProperty<SkPoint>(
-        "Position", SkPoint::Make(0, 0),
-        [this](const SkPoint &p) { setPosition(p.x(), p.y()); });
-    addProperty<float>("Rotation", 0.0f, [this](float r) { rotate(r); });
+    addProperty<SkPoint>("Position", SkPoint::Make(0, 0),
+                         [this](const SkPoint &p) {
+                           this->position = p;
+                           recomputeLocalMatrix();
+                           markDirty();
+                         });
+    addProperty<float>("Rotation", 0.0f, [this](float r) {
+      this->rotation = r;
+      recomputeLocalMatrix();
+      markDirty();
+    });
     addProperty<SkPoint>("Scale", SkPoint::Make(1, 1),
-                         [this](const SkPoint &s) { scale(s.x(), s.y()); });
+                         [this](const SkPoint &s) {
+                           this->scale_factor = s;
+                           recomputeLocalMatrix();
+                           markDirty();
+                         });
+    recomputeLocalMatrix();
   }
   virtual ~Node() = default;
 
@@ -167,6 +179,9 @@ protected:
   SkRect local_bounds; // The untransformed bounding box of the node's shape
   SkRect world_bounds; // The final bounding box in world coordinates
   bool is_dirty = true;
+  SkPoint position;
+  float rotation;
+  SkPoint scale_factor;
 
   Node *parent = nullptr;
   std::vector<std::shared_ptr<Node>> children;
@@ -181,6 +196,9 @@ protected:
                    std::function<void(const T &)> setter = nullptr) {
     properties.push_back(
         std::make_unique<Property<T>>(label, this, initial_value, setter));
+    if (setter) {
+      setter(initial_value);
+    }
   }
 
   // Specialization for const char* to store as std::string

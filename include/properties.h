@@ -87,14 +87,14 @@ public:
 template <typename T> void Property<T>::drawUI() {
   if constexpr (std::is_same_v<T, float>) {
     float temp_value = value;
-    if (PropertyEditor::EditFloat(label.c_str(), &temp_value)) {
+    if (PropertyEditor::EditFloat(label.c_str(), &temp_value, 0.1f)) {
       value = temp_value;
       if (setter)
         setter(value);
     }
   } else if constexpr (std::is_same_v<T, SkPoint>) {
     float temp_value[2] = {value.x(), value.y()};
-    if (PropertyEditor::EditFloat2(label.c_str(), temp_value)) {
+    if (PropertyEditor::EditFloat2(label.c_str(), temp_value, 0.1f)) {
       value.set(temp_value[0], temp_value[1]);
       if (setter)
         setter(value);

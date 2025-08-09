@@ -27,7 +27,8 @@ void Timeline::previous_scene() {
 
 Scene &Timeline::get_current_scene() { return *scenes[current_scene]; }
 
-void Node::setScriptCode(const std::string &code, ScriptManager &scriptManager) {
+void Node::setScriptCode(const std::string &code,
+                         ScriptManager &scriptManager) {
   script_code = code;
   markDirty();
   scriptManager.registerScript(name, script_code);
@@ -151,7 +152,8 @@ void Node::render(SkCanvas *canvas) {
 }
 
 void Node::setPosition(float x, float y) {
-  getProperty<SkPoint>("Position").value.set(x, y);
+  getProperty<SkPoint>("Position").value = SkPoint::Make(x, y);
+  getProperty<SkPoint>("Position").setter(SkPoint::Make(x, y));
   recomputeLocalMatrix();
 }
 
@@ -182,15 +184,13 @@ void Node::markDirty() {
 void Node::recomputeLocalMatrix() {
   local_matrix.reset();
 
-  local_matrix.preTranslate(getProperty<SkPoint>("Position").value.x(),
-                            getProperty<SkPoint>("Position").value.y());
+  local_matrix.preTranslate(position.x(), position.y());
 
   local_matrix.preTranslate(local_bounds.centerX(), local_bounds.centerY());
 
-  local_matrix.preRotate(getProperty<float>("Rotation").value);
+  local_matrix.preRotate(rotation);
 
-  local_matrix.preScale(getProperty<SkPoint>("Scale").value.x(),
-                        getProperty<SkPoint>("Scale").value.y());
+  local_matrix.preScale(scale_factor.x(), scale_factor.y());
 
   local_matrix.preTranslate(-local_bounds.centerX(), -local_bounds.centerY());
 

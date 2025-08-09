@@ -146,8 +146,9 @@ void App::create_timeline() {
                                             script_manager);
   auto scene2 = std::make_unique<TestScene>(SkRect::MakeLTRB(0, 0, 800, 600),
                                             script_manager);
+  auto scene3 = std::make_unique<TestScene3>(SkRect::MakeLTRB(0, 0, 800, 600),
+                                             script_manager);
   timeline.add_scene(std::move(scene));
-  // timeline.add_scene(std::move(scene2));
 }
 
 void App::init() {

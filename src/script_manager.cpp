@@ -4,7 +4,9 @@
 #include "chaiscript/extras/math.hpp"
 #include "chaiscript/extras/string_methods.hpp"
 #include "include/core/SkColor.h"
+#include "include/core/SkMaskFilter.h"
 #include "include/core/SkPoint.h"
+#include "include/core/SkShader.h"
 #include <chaiscript/utility/utility.hpp>
 
 void populate_chai_module(chaiscript::ModulePtr m) {
@@ -24,22 +26,20 @@ void populate_chai_module(chaiscript::ModulePtr m) {
        {chaiscript::fun([](SkColor c) { return SkColorGetB(c); }), "getB"}});
 
   chaiscript::utility::add_class<SkPaint>(
-      *m, "SkPaint",
-      {chaiscript::constructor<SkPaint()>(), chaiscript::fun([](SkColor c) {
-         SkPaint p;
-         p.setColor(c);
-         return p;
-       })},
-      {{chaiscript::fun(&SkPaint::getColor), "color"},
+      *m, "SkPaint", {chaiscript::fun([]() { return SkPaint(); })},
+      {{chaiscript::fun(&SkPaint::setAntiAlias), "setAntiAlias"},
+       {chaiscript::fun(&SkPaint::setStyle), "setStyle"},
        {chaiscript::fun<void (SkPaint::*)(SkColor)>(&SkPaint::setColor),
-        "color="}});
+        "setColor"},
+       {chaiscript::fun(&SkPaint::setStrokeWidth), "setStrokeWidth"},
+       {chaiscript::fun(&SkPaint::setShader), "setShader"},
+       {chaiscript::fun(&SkPaint::setMaskFilter), "setMaskFilter"}});
 
   chaiscript::utility::add_class<Node>(
       *m, "Node", {},
       {{chaiscript::fun(&Node::getName), "getName"},
        {chaiscript::fun(&Node::getLocalPosition), "getLocalPosition"},
-       {chaiscript::fun<void (Node::*)(float, float)>(&Node::setPosition),
-        "setPosition"},
+       {chaiscript::fun(&Node::setPosition), "setPosition"},
        {chaiscript::fun(&Node::setScriptCode), "setScriptCode"},
        {chaiscript::fun(
             [](Node &n) { return n.getProperty<std::string>("Script").value; }),
@@ -51,13 +51,9 @@ void populate_chai_module(chaiscript::ModulePtr m) {
                                        chaiscript::Boxed_Value)>(
             &Node::setChaiProperty),
         "set"},
-       {chaiscript::fun<void (Node::*)(float, float)>(&Node::translate),
-        "translate"},
-       {chaiscript::fun<void (Node::*)(float, float, float)>(&Node::rotate),
-        "rotate"},
-       {chaiscript::fun<void (Node::*)(float, float, float, float)>(
-            &Node::scale),
-        "scale"}});
+       {chaiscript::fun(&Node::translate), "translate"},
+       {chaiscript::fun(&Node::rotate), "rotate"},
+       {chaiscript::fun(&Node::scale), "scale"}});
 }
 
 ScriptManager::ScriptManager()
@@ -123,9 +119,6 @@ void ScriptManager::rebuildEnvironment() {
     full_script_code += pair.second + "\n";
   }
 
-  std::cout << "Rebuilding ChaiScript environment with " << std::endl
-            << full_script_code << std::endl;
-
   if (!this->editor) {
     return;
   }
@@ -157,8 +150,6 @@ void ScriptManager::executeNodeScriptUpdate(const std::string &node_id,
     if (line == 0)
       line = 1;
     this->editor->AddErrorMarker(line, e.reason);
-    std::cerr << "ChaiScript eval error for node '" << node_id
-              << "': " << e.reason << std::endl;
   } catch (const chaiscript::exception::dispatch_error &e) {
     // std::cerr << "ChaiScript dispatch error for node '" << node_id
     //           << "': " << e.what() << std::endl;

@@ -68,25 +68,22 @@ public:
   }
 };
 
+#include "util.h"
+
 class TestScene2 : public Scene {
 public:
+  util::Animator animator;
+
   TestScene2(const SkRect &world_bounds, ScriptManager &scriptManager)
       : Scene(world_bounds, scriptManager) {
-    SkColor stroke_colors[] = {SK_ColorMAGENTA, SK_ColorYELLOW};
 
+    auto stroke_colors = {SK_ColorBLUE, SK_ColorCYAN};
     auto main_frame = std::make_shared<FrameNode>(
         "Main Frame", SkRect::MakeXYWH(100, 100, 200, 200), 20, 20,
         SkColorSetARGB(255, 44, 44, 44), // Grayish blue fill
         10.0f,                           // High stroke width
-        stroke_colors, 2);
+        stroke_colors);                  // Gradient stroke colors
     getRoot()->addChild(main_frame);
-    main_frame->setScriptCode("def init() {}\n"
-                              "def update(node, dt) { \n"
-                              "   var rot = node.get(\"Rotation\");\n"
-                              "   rot += dt * 50.0f;\n"
-                              "   node.set(\"Rotation\", double(rot));\n"
-                              "}\n",
-                              scriptManager);
 
     SkPaint paint;
     paint.setColor(SK_ColorWHITE);
@@ -112,6 +109,93 @@ public:
         std::make_shared<TextNode>("Dynamic Text", "Hello", font, paint);
     text_node->setPosition(300, 300);
     main_frame->addChild(text_node);
+
+    // --- Animations ---
+    // main_frame rotation
+    animator.addAnimation(std::make_unique<util::PropertyAnimation<float>>(
+        main_frame, "Rotation", 0.0f, 360.0f, 3.0f, util::easing::linear));
+    animator.addAnimation(std::make_unique<util::PropertyAnimation<float>>(
+        main_frame, "Rotation", 360.0f, 0.0f, 3.0f, util::easing::linear));
+
+    // moving_circle position
+    animator.addAnimation(std::make_unique<util::PropertyAnimation<SkPoint>>(
+        moving_circle, "Position", SkPoint::Make(100, 100),
+        SkPoint::Make(500, 300), 2.0f, util::easing::easeInOutQuad));
+    animator.addAnimation(std::make_unique<util::PropertyAnimation<SkPoint>>(
+        moving_circle, "Position", SkPoint::Make(500, 300),
+        SkPoint::Make(100, 100), 2.0f, util::easing::easeInOutQuad));
+
+    // resizing_circle radius
+    animator.addAnimation(std::make_unique<util::PropertyAnimation<float>>(
+        resizing_circle, "Radius", 30.0f, 80.0f, 1.5f,
+        util::easing::easeOutElastic));
+    animator.addAnimation(std::make_unique<util::PropertyAnimation<float>>(
+        resizing_circle, "Radius", 80.0f, 30.0f, 1.5f,
+        util::easing::easeOutElastic));
+
+    // color_rect color
+    animator.addAnimation(std::make_unique<util::PropertyAnimation<SkColor>>(
+        color_rect, "Color", SK_ColorWHITE, SK_ColorRED, 2.0f,
+        util::easing::easeInOutSine));
+    animator.addAnimation(std::make_unique<util::PropertyAnimation<SkColor>>(
+        color_rect, "Color", SK_ColorRED, SK_ColorWHITE, 2.0f,
+        util::easing::easeInOutSine));
+  }
+
+  void update(float dt, ScriptManager &scriptManager) override {
+    Scene::update(dt, scriptManager);
+    animator.update(dt);
+  }
+
+  void render(SkCanvas *canvas) override {
+    canvas->clear(SkColorSetARGB(255, 22, 22, 22));
+    Scene::render(canvas);
+  }
+};
+
+class TestScene3 : public Scene {
+public:
+  TestScene3(const SkRect &world_bounds, ScriptManager &scriptManager)
+      : Scene(world_bounds, scriptManager) {
+    auto stroke_colors = {SkColor(0xffde617e), SkColor(0xffde9a59)};
+    auto frame1 = std::make_shared<FrameNode>(
+        "Frame 1", SkRect::MakeXYWH(50, 50, 300, 200), 20, 20,
+        SkColor(0xFF22252E), // Darker fill
+        8.0f,                // High stroke width
+        stroke_colors);
+    getRoot()->addChild(frame1);
+
+    auto stroke_colors2 = {SkColor(0xffd301ec), SkColor(0xff5b05c4)};
+    auto frame2 = std::make_shared<FrameNode>(
+        "Frame 2", SkRect::MakeXYWH(400, 50, 300, 200), 20, 20,
+        SkColor(0xFF22252E), // Darker fill
+        8.0f,                // High stroke width
+        stroke_colors2);
+    getRoot()->addChild(frame2);
+
+    auto stroke_colors3 = {SkColor(0xffa90057), SkColor(0xffe341a7)};
+    auto frame3 = std::make_shared<FrameNode>(
+        "Frame 3", SkRect::MakeXYWH(225, 300, 300, 200), 20, 20,
+        SkColor(0xFF22252E), // Darker fill
+        8.0f,                // High stroke width
+        stroke_colors3);
+    getRoot()->addChild(frame3);
+
+    auto stroke_colors4 = {SkColor(0xff26907c), SkColor(0xff84bd9f)};
+    auto frame4 = std::make_shared<FrameNode>(
+        "Frame 4", SkRect::MakeXYWH(225, 550, 300, 200), 20, 20,
+        SkColor(0xFF22252E), // Darker fill
+        8.0f,                // High stroke width
+        stroke_colors4);
+    getRoot()->addChild(frame4);
+
+    auto gray_gradient = {SkColor(0xff5d657d), SkColor(0xff8b95b1)};
+    auto top_frame = std::make_shared<FrameNode>(
+        "Top Frame", SkRect::MakeXYWH(75, -25, 150, 50), 4, 4,
+        SkColor(0xFF474d5f), // Darker fill
+        2.0f,                // High stroke width
+        gray_gradient);
+    frame1->addChild(top_frame);
   }
 
   void render(SkCanvas *canvas) override {
