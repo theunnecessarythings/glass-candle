@@ -31,6 +31,7 @@ set(SOURCE_FILES
 
 set(SKIA_DIR "/home/sreeraj/ubuntu/Documents/skia")
 
+add_subdirectory(scenes)
 
 # ===================================================================
 # =                        WASM BUILD (EMSCRIPTEN)                  =
@@ -69,9 +70,9 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Emscripten")
     set(EM_FLAGS "${EM_FLAGS} --embed-file ${CMAKE_SOURCE_DIR}/vendor/fontawesome/webfonts@/assets/fonts/fontawesome")
 
     target_link_libraries(glass_candle
-        ${SKIA_DIR}/out/Wasm/libsksg.a 
         ${SKIA_DIR}/out/Wasm/libskia.a 
         ${EM_FLAGS}
+        scenes
     )
 
     set_target_properties(glass_candle PROPERTIES LINK_FLAGS "${EM_FLAGS}")
@@ -106,6 +107,7 @@ else()
 
     # --- Link against native libraries ---
     target_link_libraries(glass_candle
+        scenes
         GLEW
         GL
         dl
@@ -123,7 +125,6 @@ else()
         jpeg
         glfw
         ${SKIA_DIR}/out/Static/libskia.a 
-        ${SKIA_DIR}/out/Static/libsksg.a 
         ${FONTCONFIG_LIBRARIES}
     )
 

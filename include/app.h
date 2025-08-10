@@ -76,8 +76,6 @@ private:
   void draw_node_recursive(std::shared_ptr<Node> node, int node_id);
   void node_editor_window();
 
-  void create_timeline();
-
   static void setup_style();
 };
 

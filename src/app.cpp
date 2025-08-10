@@ -165,18 +165,6 @@ void App::glfw_init() {
 #endif
 }
 
-void App::create_timeline() {
-  auto scene = std::make_unique<TestScene2>(SkRect::MakeLTRB(0, 0, 800, 600),
-                                            script_manager);
-  auto scene2 = std::make_unique<TestScene>(SkRect::MakeLTRB(0, 0, 800, 600),
-                                            script_manager);
-  auto scene3 = std::make_unique<TestScene3>(SkRect::MakeLTRB(0, 0, 800, 600),
-                                             script_manager);
-  timeline.add_scene(std::move(scene));
-  timeline.add_scene(std::move(scene2));
-  // timeline.add_scene(std::move(scene3));
-}
-
 void App::init() {
   glfw_init();
   skia_init();
@@ -184,8 +172,7 @@ void App::init() {
 
   create_skia_surface();
 
-  create_timeline();
-
+  create_timeline(script_manager, timeline);
 #ifdef __EMSCRIPTEN__
   // call once at start-up
   resize_canvas();
