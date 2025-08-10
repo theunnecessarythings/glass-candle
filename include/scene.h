@@ -289,6 +289,7 @@ public:
   void set_looping(bool loop);
   bool is_looping() const;
   void reset();
+  void clear_scenes();
 
   void render(SkCanvas *canvas);
 

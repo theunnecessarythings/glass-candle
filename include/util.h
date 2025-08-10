@@ -8,10 +8,16 @@
 
 #include "include/core/SkColor.h"
 #include "include/core/SkPoint.h"
+#include "script_manager.h"
 
 // Forward declaration
 class Animation;
 class Animator;
+
+void watch_and_reload(
+    const std::string &watch_dir, const std::string &build_dir,
+    const std::string &so_path, ScriptManager &sm, Timeline &tl,
+    std::chrono::milliseconds debounce = std::chrono::milliseconds(400));
 
 namespace easing {
 

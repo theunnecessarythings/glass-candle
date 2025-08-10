@@ -2,6 +2,8 @@ add_library(scenes SHARED
   test_scene.cpp
 )
 
+target_precompile_headers(scenes PRIVATE scenes_pch.h)
+
 if(CMAKE_SYSTEM_NAME STREQUAL "Emscripten")
     target_link_libraries(scenes PUBLIC
       ${SKIA_DIR}/out/Wasm/libskia.a

@@ -1,12 +1,5 @@
 #pragma once
-#include "animation.h"
-#include "include/core/SkColor.h"
-#include "include/core/SkPaint.h"
-#include "include/core/SkPoint.h"
-#include "include/effects/SkGradientShader.h"
-#include "nodes.h"
-#include "scene.h"
-#include "util.h"
+#include "scenes_pch.h"
 
 class TestScene : public Scene {
 public:

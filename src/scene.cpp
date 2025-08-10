@@ -357,6 +357,18 @@ void Timeline::reset() {
   }
 }
 
+void Timeline::clear_scenes() {
+  for (const auto& scene : scenes) {
+    if (scene && scene->getAnimator()) {
+      scene->getAnimator()->clear();
+    }
+  }
+  scenes.clear();
+  current_scene = 0;
+  current_time = 0.0f;
+  total_time = 0.0f;
+}
+
 float Timeline::get_total_duration() const {
   float total_duration = 0.0f;
   for (const auto& scene : scenes) {

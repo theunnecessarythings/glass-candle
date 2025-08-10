@@ -173,6 +173,15 @@ void App::init() {
   create_skia_surface();
 
   create_timeline(script_manager, timeline);
+
+  // std::thread watcher([&] {
+  //   std::cout << "Reload watcher started." << std::endl;
+  //   watch_and_reload(/*watch_dir=*/"../scenes",
+  //                    /*build_dir=*/".",
+  //                    /*so_path=*/"scenes/libscenes.so", script_manager,
+  //                    timeline);
+  // });
+  // watcher.detach();
 #ifdef __EMSCRIPTEN__
   // call once at start-up
   resize_canvas();

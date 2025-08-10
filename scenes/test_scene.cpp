@@ -47,8 +47,8 @@ TestScene::TestScene(const SkRect &world_bounds, ScriptManager &scriptManager)
       gradient_points, colors, nullptr, 3, SkTileMode::kClamp));
   text_paint.setMaskFilter(SkMaskFilter::MakeBlur(kNormal_SkBlurStyle, 10.0f));
 
-  auto text = std::make_shared<TextNode>("Glass Candle Text", "Glass Candle",
-                                         font, text_paint);
+  auto text =
+      std::make_shared<TextNode>("Text", "Glass Candle", font, text_paint);
   text->setPosition(100, 400);
   getRoot()->addChild(text);
 
@@ -201,8 +201,6 @@ void create_timeline(ScriptManager &script_manager, Timeline &timeline) {
                                             script_manager);
   auto scene2 = std::make_unique<TestScene>(SkRect::MakeLTRB(0, 0, 800, 600),
                                             script_manager);
-  auto scene3 = std::make_unique<TestScene3>(SkRect::MakeLTRB(0, 0, 800, 600),
-                                             script_manager);
   timeline.add_scene(std::move(scene));
-  timeline.add_scene(std::move(scene2));
+  // timeline.add_scene(std::move(scene2));
 }
