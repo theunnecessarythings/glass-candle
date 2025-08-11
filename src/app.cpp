@@ -297,14 +297,13 @@ void App::timeline_window() {
   // Animation Controls
   if (timeline.get_scene_count() > 0) {
     auto &current_scene = timeline.get_current_scene();
-    Animator *animator = current_scene.getAnimator();
-    if (animator) {
-      if (ImGui::Button("Play")) {
-        animator->play();
+    Animator &animator = current_scene.getAnimator();
+    if (ImGui::Button("Play")) {
+        animator.play();
       }
       ImGui::SameLine();
       if (ImGui::Button("Stop")) {
-        animator->stop();
+        animator.stop();
       }
       ImGui::SameLine();
       if (ImGui::Button("Reset")) {
@@ -315,7 +314,6 @@ void App::timeline_window() {
       if (ImGui::Checkbox("Loop", &looping)) {
         timeline.set_looping(looping);
       }
-    }
   }
 
   ImGui::SameLine();
@@ -626,13 +624,19 @@ void App::imgui_draw() {
   ImGui_ImplGlfw_NewFrame();
   ImGui::NewFrame();
 
+  if (ImGui::IsKeyPressed(ImGuiKey_F10, false)) {
+    draw_windows = !draw_windows;
+  }
+
   set_docking();
 
-  timeline_window();
-  scenegraph_window();
-  properties_window();
-  script_editor_window();
-  // node_editor_window();
+  if (draw_windows) {
+    timeline_window();
+    scenegraph_window();
+    properties_window();
+    script_editor_window();
+    // node_editor_window();
+  }
 
   ImGui::Render();
   ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());

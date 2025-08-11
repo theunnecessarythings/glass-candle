@@ -16,6 +16,8 @@ int main(void) {
 #else
   while (!glfwWindowShouldClose(app.state.window)) {
     app.run();
+    if (glfwGetKey(app.state.window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
+      break;
   }
   glfwTerminate();
 #endif

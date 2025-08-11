@@ -20,6 +20,10 @@ public:
                          [this](const SkPaint &p) { setPaint(p); });
     addProperty<SkColor>("Color", paint.getColor(),
                          [this](const SkColor &c) { this->paint.setColor(c); });
+    addProperty<float>(
+        "Opacity", paint.getAlpha() / 255.0f, [this](float alpha) {
+          this->paint.setAlpha(static_cast<uint8_t>(alpha * 255));
+        });
   }
 
   SkPaint &getPaint() { return paint; }

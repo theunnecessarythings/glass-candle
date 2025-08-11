@@ -43,8 +43,9 @@ struct App {
   };
 
   State state;
-  bool show_demo_window = true;
+  bool draw_windows = false;
   Timeline timeline;
+
   std::shared_ptr<Node> selected_node;
   std::shared_ptr<Node> previous_selected_node;
 

@@ -14,9 +14,9 @@ public:
   Animation(float duration, easing::EasingFunc easing = easing::linear);
   virtual ~Animation() = default;
 
-  void update(float dt);
-  bool isFinished() const;
-  void reset();
+  virtual void update(float dt);
+  virtual bool isFinished() const;
+  virtual void reset();
   float getDuration() const { return duration; }
   float getCurrentTime() const { return current_time; }
   virtual void apply(float eased_progress) = 0;
@@ -40,7 +40,15 @@ public:
                     easing::EasingFunc easing = easing::linear)
       : Animation(duration, easing), target(target),
         property_name(property_name), start_value(start_value),
-        end_value(end_value) {}
+        end_value(end_value) {
+    if (target) {
+      auto &prop = target->getProperty<T>(property_name);
+      prop.value = start_value;
+      if (prop.setter) {
+        prop.setter(start_value);
+      }
+    }
+  }
 
 protected:
   void apply(float eased_progress) override;
@@ -76,6 +84,11 @@ template <typename T> void PropertyAnimation<T>::apply(float eased_progress) {
 class Animator {
 public:
   void addAnimation(std::unique_ptr<Animation> animation);
+  // Overload operator<< for adding animations
+  Animator &operator<<(std::unique_ptr<Animation> animation) {
+    addAnimation(std::move(animation));
+    return *this;
+  }
   void update(float dt);
   void clear();
   bool hasAnimations() const;
@@ -87,5 +100,37 @@ public:
 
 private:
   std::vector<std::unique_ptr<Animation>> animations;
+  size_t current_animation_index = 0;
   bool is_playing = true;
+};
+
+class ParallelGroup : public Animation {
+public:
+  ParallelGroup(std::vector<std::unique_ptr<Animation>> anims);
+  void update(float dt) override;
+  void apply(float eased_progress) override {}
+  void reset() override;
+  bool isFinished() const override;
+
+private:
+  std::vector<std::unique_ptr<Animation>> animations;
+};
+
+class WaitAnimation : public Animation {
+public:
+  WaitAnimation(float duration) : Animation(duration) {}
+  void apply(float eased_progress) override {}
+};
+
+class SequentialAnimation : public Animation {
+public:
+  SequentialAnimation(std::vector<std::unique_ptr<Animation>> anims);
+  void update(float dt) override;
+  void apply(float eased_progress) override {}
+  void reset() override;
+  bool isFinished() const override;
+
+private:
+  std::vector<std::unique_ptr<Animation>> animations;
+  size_t current_animation_index = 0;
 };

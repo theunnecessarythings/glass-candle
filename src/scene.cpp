@@ -23,9 +23,9 @@ void Timeline::next_scene() {
     total_time = 0.0f;
   }
   if (!scenes.empty()) {
-    Animator* animator = scenes[current_scene]->getAnimator();
-    animator->resetAll();
-    animator->play();
+    Animator& animator = scenes[current_scene]->getAnimator();
+    animator.resetAll();
+    animator.play();
   }
 }
 
@@ -205,7 +205,102 @@ void Node::recomputeLocalMatrix() {
   markDirty();
 }
 
-;
+void Node::shift(const SkPoint &offset) {
+  SkPoint current_pos = getLocalPosition();
+  setPosition(current_pos.x() + offset.x(), current_pos.y() + offset.y());
+}
+
+SkRect Node::getBoundsAtOrigin() const {
+  SkMatrix m_no_pos;
+  m_no_pos.preTranslate(local_bounds.centerX(), local_bounds.centerY());
+  m_no_pos.preRotate(getProperty<float>("Rotation").value);
+  m_no_pos.preScale(getProperty<SkPoint>("Scale").value.x(),
+                    getProperty<SkPoint>("Scale").value.y());
+  m_no_pos.preTranslate(-local_bounds.centerX(), -local_bounds.centerY());
+  SkRect bbox_no_pos;
+  m_no_pos.mapRect(&bbox_no_pos, local_bounds);
+  return bbox_no_pos;
+}
+
+void Node::move_to_point(const SkPoint &point, bool align_center) {
+  if (!align_center) {
+    setPosition(point.x(), point.y());
+    return;
+  }
+  SkRect bbox_at_origin = getBoundsAtOrigin();
+  SkPoint new_pos = SkPoint::Make(point.x() - bbox_at_origin.centerX(),
+                                  point.y() - bbox_at_origin.centerY());
+  setPosition(new_pos.x(), new_pos.y());
+}
+
+void Node::next_to(std::shared_ptr<Node> other, const SkPoint &direction,
+                   float buff) {
+  if (!other)
+    return;
+
+  // Assumes this and other are siblings.
+  SkRect other_bbox_parent;
+  other->local_matrix.mapRect(&other_bbox_parent, other->local_bounds);
+
+  SkRect my_bbox_no_pos = getBoundsAtOrigin();
+
+  SkPoint new_pos;
+
+  // Horizontal positioning
+  if (direction.fX > 0) { // Place to the RIGHT of other
+    new_pos.fX = other_bbox_parent.fRight - my_bbox_no_pos.fLeft + buff;
+  } else if (direction.fX < 0) { // Place to the LEFT of other
+    new_pos.fX = other_bbox_parent.fLeft - my_bbox_no_pos.fRight - buff;
+  } else { // Align centers horizontally
+    new_pos.fX = other_bbox_parent.centerX() - my_bbox_no_pos.centerX();
+  }
+
+  // Vertical positioning
+  if (direction.fY > 0) { // Place BELOW other
+    new_pos.fY = other_bbox_parent.fBottom - my_bbox_no_pos.fTop + buff;
+  } else if (direction.fY < 0) { // Place ABOVE other
+    new_pos.fY = other_bbox_parent.fTop - my_bbox_no_pos.fBottom - buff;
+  } else { // Align centers vertically
+    new_pos.fY = other_bbox_parent.centerY() - my_bbox_no_pos.centerY();
+  }
+
+  setPosition(new_pos.x(), new_pos.y());
+}
+
+void Node::align_to_scene(const SkRect &scene_bounds, const SkPoint &alignment,
+                          float buff) {
+  if (parent && parent->getParent() != nullptr) {
+    // This implementation assumes the node is a direct child of the root,
+    // so its parent's coordinate space is the world/scene space.
+    // A more robust solution for nested nodes would require updating parent
+    // transforms before calculating position.
+    // For now, we just return.
+    return;
+  }
+
+  SkRect my_bbox_no_pos = getBoundsAtOrigin();
+  SkPoint target_pos;
+
+  // Horizontal alignment
+  if (alignment.fX > 0) { // RIGHT
+    target_pos.fX = scene_bounds.fRight - my_bbox_no_pos.fRight - buff;
+  } else if (alignment.fX < 0) { // LEFT
+    target_pos.fX = scene_bounds.fLeft - my_bbox_no_pos.fLeft + buff;
+  } else { // CENTER
+    target_pos.fX = scene_bounds.centerX() - my_bbox_no_pos.centerX();
+  }
+
+  // Vertical alignment
+  if (alignment.fY > 0) { // DOWN
+    target_pos.fY = scene_bounds.fBottom - my_bbox_no_pos.fBottom - buff;
+  } else if (alignment.fY < 0) { // UP
+    target_pos.fY = scene_bounds.fTop - my_bbox_no_pos.fTop + buff;
+  } else { // CENTER
+    target_pos.fY = scene_bounds.centerY() - my_bbox_no_pos.centerY();
+  }
+
+  setPosition(target_pos.x(), target_pos.y());
+}
 
 void Quadtree::insert(std::shared_ptr<Node> node) {
   if (nodes[0]) {
@@ -324,7 +419,7 @@ void Timeline::update(float dt, ScriptManager &scriptManager) {
   if (current_scene_obj.getTotalSceneAnimationDuration() > 0 && current_time >= current_scene_obj.getTotalSceneAnimationDuration()) {
     if (current_scene == scenes.size() - 1 && !looping) {
       // Last scene and not looping, so just stop
-      current_scene_obj.getAnimator()->stop();
+      current_scene_obj.getAnimator().stop();
     } else {
       current_time = 0.0f;
       next_scene();
@@ -351,16 +446,16 @@ void Timeline::reset() {
   current_time = 0.0f;
   total_time = 0.0f;
   if (!scenes.empty()) {
-    Animator* animator = scenes[0]->getAnimator();
-    animator->resetAll();
-    animator->play();
+    Animator& animator = scenes[0]->getAnimator();
+    animator.resetAll();
+    animator.play();
   }
 }
 
 void Timeline::clear_scenes() {
   for (const auto& scene : scenes) {
-    if (scene && scene->getAnimator()) {
-      scene->getAnimator()->clear();
+    if (scene) {
+      scene->getAnimator().clear();
     }
   }
   scenes.clear();

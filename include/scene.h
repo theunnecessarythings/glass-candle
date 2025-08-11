@@ -19,6 +19,18 @@
 #include <string>
 #include <vector>
 
+namespace Directions {
+static const SkPoint UP = SkPoint::Make(0, -1);
+static const SkPoint DOWN = SkPoint::Make(0, 1);
+static const SkPoint LEFT = SkPoint::Make(-1, 0);
+static const SkPoint RIGHT = SkPoint::Make(1, 0);
+static const SkPoint UL = SkPoint::Make(-1, -1);
+static const SkPoint UR = SkPoint::Make(1, -1);
+static const SkPoint DL = SkPoint::Make(-1, 1);
+static const SkPoint DR = SkPoint::Make(1, 1);
+static const SkPoint CENTER = SkPoint::Make(0, 0);
+} // namespace Directions
+
 class Animator;
 #include "properties.h"
 
@@ -139,6 +151,16 @@ public:
 
   void scale(float sx, float sy, float px = 0.0f, float py = 0.0f);
 
+  // New positioning methods
+  void shift(const SkPoint &offset);
+  void move_to_point(const SkPoint &point, bool align_center = true);
+  void next_to(std::shared_ptr<Node> other, const SkPoint &direction,
+               float buff = 0.25f);
+  SkRect getBoundsAtOrigin() const;
+
+  void align_to_scene(const SkRect &scene_bounds, const SkPoint &alignment,
+                      float buff = 0.0f);
+
   void setScriptCode(const std::string &code, ScriptManager &scriptManager);
   const std::string &getScriptCode() const { return script_code; }
 
@@ -221,6 +243,11 @@ public:
     throw std::runtime_error("Property not found: " + label);
   }
 
+  template <typename T>
+  const T &getPropertyValue(const std::string &label) const {
+    return getProperty<T>(label).value;
+  }
+
 protected:
   void recomputeLocalMatrix();
 };
@@ -253,7 +280,7 @@ public:
   sk_sp<SkFontMgr> getFontManager() const { return fontMgr; }
 
   // New virtual method to get the animator
-  Animator *getAnimator() { return animator.get(); }
+  Animator &getAnimator() { return *animator.get(); }
 
   // New virtual methods for animation time and duration
   virtual float getCurrentSceneAnimationTime() const;
