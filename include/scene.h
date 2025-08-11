@@ -221,6 +221,7 @@ protected:
         std::make_unique<Property<T>>(label, this, initial_value, setter));
     if (setter) {
       setter(initial_value);
+      printf("Node %s: addProperty for %s called setter with initial_value\n", name.c_str(), label.c_str());
     }
   }
 

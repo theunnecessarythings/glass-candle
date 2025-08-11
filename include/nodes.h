@@ -16,6 +16,7 @@ class DrawableNode : public Node {
 public:
   DrawableNode(const std::string &name, const SkPaint &paint)
       : Node(name), paint(paint) {
+    printf("DrawableNode %s constructor: Initial paint alpha: %d\n", name.c_str(), paint.getAlpha());
     addProperty<SkPaint>("Paint", paint,
                          [this](const SkPaint &p) { setPaint(p); });
     addProperty<SkColor>("Color", paint.getColor(),
@@ -23,7 +24,9 @@ public:
     addProperty<float>(
         "Opacity", paint.getAlpha() / 255.0f, [this](float alpha) {
           this->paint.setAlpha(static_cast<uint8_t>(alpha * 255));
+          printf("DrawableNode %s Opacity setter called. New alpha: %d\n", this->name.c_str(), static_cast<uint8_t>(alpha * 255));
         });
+
   }
 
   SkPaint &getPaint() { return paint; }
@@ -81,9 +84,11 @@ public:
 
 protected:
   void draw(SkCanvas *canvas) override {
+    printf("CircleNode draw: Paint Alpha: %d\n", paint.getAlpha());
     canvas->drawCircle(SkPoint::Make(0, 0), getProperty<float>("Radius").value,
                        paint);
   }
+
 };
 
 class LineNode : public DrawableNode {

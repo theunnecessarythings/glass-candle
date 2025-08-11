@@ -299,21 +299,21 @@ void App::timeline_window() {
     auto &current_scene = timeline.get_current_scene();
     Animator &animator = current_scene.getAnimator();
     if (ImGui::Button("Play")) {
-        animator.play();
-      }
-      ImGui::SameLine();
-      if (ImGui::Button("Stop")) {
-        animator.stop();
-      }
-      ImGui::SameLine();
-      if (ImGui::Button("Reset")) {
-        timeline.reset();
-      }
-      ImGui::SameLine();
-      bool looping = timeline.is_looping();
-      if (ImGui::Checkbox("Loop", &looping)) {
-        timeline.set_looping(looping);
-      }
+      animator.play();
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Stop")) {
+      animator.stop();
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Reset")) {
+      timeline.reset();
+    }
+    ImGui::SameLine();
+    bool looping = timeline.is_looping();
+    if (ImGui::Checkbox("Loop", &looping)) {
+      timeline.set_looping(looping);
+    }
   }
 
   ImGui::SameLine();

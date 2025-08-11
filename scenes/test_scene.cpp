@@ -20,10 +20,12 @@ TestScene::TestScene(const SkRect &world_bounds, ScriptManager &scriptManager)
       Paint().color(Color(255, 0, 255, 150)).antiAlias(true).blur(30.0f);
   auto circle1 =
       AddNode<CircleNode>(this, "Circle 1", Point(250, 250), 120, circle_paint);
+  circle1->getPaint().setAlpha(0);
 
   circle_paint.color(Color(0, 255, 255, 150));
   auto circle2 =
       AddNode<CircleNode>(this, "Circle 2", Point(550, 350), 180, circle_paint);
+  getAnimator() << Create(circle2, 2.0f, easing::easeOutBack);
   // Glowing Lines
   auto line_paint =
       Paint().color(SK_ColorCYAN).antiAlias(true).stroke(3.0f).blur(5.0f);
@@ -45,8 +47,8 @@ TestScene::TestScene(const SkRect &world_bounds, ScriptManager &scriptManager)
   auto text = AddNode<TextNode>(this, "Text", "Glass Candle", font, text_paint);
 
   // --- Animations ---
-  getAnimator() << Animate(circle1, "Rotation", 0.0f, 360.0f, 5.0f,
-                              easing::linear);
+  getAnimator() << (RotateTo(circle1, 360.0f, 5.0f, easing::linear) &
+                    FadeIn(circle1, 2.0f, easing::easeOutQuad));
 }
 
 void TestScene::render(SkCanvas *canvas) {
@@ -83,28 +85,26 @@ TestScene2::TestScene2(const SkRect &world_bounds, ScriptManager &scriptManager)
 
   // --- Animations ---
   // main_frame rotation
-  getAnimator() << (Animate(main_frame, "Rotation", 0.0f, 360.0f, 3.0f,
-                               easing::linear) &
-                       Animate(main_frame, "Rotation", 360.0f, 0.0f, 3.0f,
-                               easing::linear));
+  getAnimator() << (RotateBy(main_frame, 360.0f, 3.0f, easing::linear) &
+                    RotateBy(main_frame, -360.0f, 3.0f, easing::linear));
 
   // moving_circle position
-  getAnimator() << (Animate(moving_circle, "Position", Point(100, 100),
-                               Point(500, 300), 2.0f, easing::easeInOutQuad) &
-                       Animate(moving_circle, "Position", Point(500, 300),
-                               Point(100, 100), 2.0f, easing::easeInOutQuad));
+  getAnimator() << (MoveTo(moving_circle, Point(500, 300), 2.0f,
+                           easing::easeInOutQuad) &
+                    Shift(moving_circle, Point(-400, -200), 2.0f,
+                          easing::easeInOutQuad));
 
   // resizing_circle radius
   getAnimator() << (Animate(resizing_circle, "Radius", 30.0f, 80.0f, 1.5f,
-                               easing::easeOutElastic) &
-                       Animate(resizing_circle, "Radius", 80.0f, 30.0f, 1.5f,
-                               easing::easeOutElastic));
+                            easing::easeOutElastic) &
+                    Animate(resizing_circle, "Radius", 80.0f, 30.0f, 1.5f,
+                            easing::easeOutElastic));
 
   // color_rect color
   getAnimator() << (Animate(color_rect, "Color", SK_ColorWHITE, SK_ColorRED,
-                               2.0f, easing::easeInOutSine) &
-                       Animate(color_rect, "Color", SK_ColorRED, SK_ColorWHITE,
-                               2.0f, easing::easeInOutSine));
+                            2.0f, easing::easeInOutSine) &
+                    Animate(color_rect, "Color", SK_ColorRED, SK_ColorWHITE,
+                            2.0f, easing::easeInOutSine));
 }
 
 void TestScene2::update(float dt, ScriptManager &scriptManager) {
@@ -181,23 +181,40 @@ public:
     subtitle->next_to(title, Directions::DOWN, 20.0f);
 
     // 1. Text animation sequence
-    auto text_seq = Animations::Animate(title, "Opacity", 0.0f, 1.0f, 2.0f,
-                                        easing::easeInOutQuad) &
-                    Animations::Animate(subtitle, "Opacity", 0.0f, 1.0f, 2.0f,
-                                        easing::easeInOutQuad);
+    auto text_seq =
+        Animate(title, "Opacity", 0.0f, 1.0f, 2.0f, easing::easeInOutQuad) &
+        Animate(subtitle, "Opacity", 0.0f, 1.0f, 2.0f, easing::easeInOutQuad);
 
     // 2. Decorative moving circle animation
     auto circle_paint = Paint().color(SK_ColorCYAN).antiAlias(true);
     auto moving_circle = AddNode<CircleNode>(
         this, "Deco Circle", Point(-50, world_bounds.centerY() + 100), 10.0f,
         circle_paint);
-    auto circle_anim = Animate(
-        moving_circle, "Position", Point(-50, world_bounds.centerY() + 100),
-        Point(world_bounds.width() + 50, world_bounds.centerY() + 100), 4.0f,
-        easing::linear);
 
     // 3. Group them in parallel
-    getAnimator() << (std::move(text_seq) | std::move(circle_anim));
+    getAnimator() << (std::move(text_seq) |
+                      MoveTo(moving_circle,
+                             Point(world_bounds.width() + 50,
+                                   world_bounds.centerY() + 100),
+                             4.0f, easing::linear));
+
+    auto circle2 = AddNode<CircleNode>(
+        this, "Circle 2", Point(world_bounds.centerX(), world_bounds.centerY()),
+        100.0f, Paint().color(SK_ColorMAGENTA).antiAlias(true));
+    // Explicitly set initial state *before* adding animation
+    printf("TitleScene: Explicitly setting circle2 opacity and scale\n");
+    circle2->getProperty<float>("Opacity").value = 0.0f;
+    if (circle2->getProperty<float>("Opacity").setter) {
+        circle2->getProperty<float>("Opacity").setter(0.0f);
+    }
+    circle2->getProperty<SkPoint>("Scale").value = SkPoint::Make(0.0f, 0.0f);
+    if (circle2->getProperty<SkPoint>("Scale").setter) {
+        circle2->getProperty<SkPoint>("Scale").setter(SkPoint::Make(0.0f, 0.0f));
+    }
+    printf("TitleScene: circle2 opacity after explicit set: %f\n", circle2->getProperty<float>("Opacity").value);
+    printf("TitleScene: circle2 scale after explicit set: (%f, %f)\n", circle2->getProperty<SkPoint>("Scale").value.x(), circle2->getProperty<SkPoint>("Scale").value.y());
+
+    getAnimator() << Create(circle2, 2.0f, easing::easeOutBack);
   }
 
   void render(SkCanvas *canvas) override {
